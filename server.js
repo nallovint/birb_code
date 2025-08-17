@@ -297,7 +297,7 @@ io.on('connection', (socket) => {
   socket.on('chat-message', async (data) => {
     console.log('Received chat message:', data);
     try {
-      const { sessionId, message, context } = data;
+      const { sessionId, message, context, messageType = 'fix' } = data;
       
       console.log('Looking for session:', sessionId);
       console.log('Available sessions:', Array.from(sessions.keys()));
@@ -314,7 +314,8 @@ io.on('connection', (socket) => {
       const codeContext = {
         analysis: session.analysis,
         message: message,
-        additionalContext: context || ''
+        additionalContext: context || '',
+        messageType: messageType
       };
 
       console.log('Calling chatWithLLM...');

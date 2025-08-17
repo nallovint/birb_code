@@ -25,6 +25,7 @@ export default function ChatSection() {
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -72,10 +73,10 @@ export default function ChatSection() {
     }
   }, [socket]); // Remove other dependencies to prevent re-renders
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async (messageType = 'fix') => {
     if (!inputMessage.trim() || isLoading) return;
 
-    console.log('Sending message:', { inputMessage, currentSession, socket: !!socket });
+    console.log('Sending message:', { inputMessage, currentSession, socket: !!socket, messageType });
 
     const message = {
       id: Date.now(),
@@ -92,7 +93,8 @@ export default function ChatSection() {
       console.log('Emitting chat-message event');
       socket.emit('chat-message', {
         message: inputMessage,
-        sessionId: currentSession
+        sessionId: currentSession,
+        messageType: messageType
       });
     } else {
       console.error('No socket connection available');
@@ -259,7 +261,13 @@ export default function ChatSection() {
           {quickSuggestions.map((suggestion, index) => (
             <button
               key={index}
-              onClick={() => setInputMessage(suggestion)}
+              onClick={() => {
+                setInputMessage(suggestion);
+                // Scroll to input area after a short delay to ensure state update
+                setTimeout(() => {
+                  inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+              }}
               className="px-3 py-1 bg-forest-100 text-bark-700 text-sm rounded-lg hover:bg-forest-200 hover:text-bark-800 transition-colors border border-forest-200"
             >
               {suggestion}
@@ -269,7 +277,7 @@ export default function ChatSection() {
       </div>
 
       {/* Chat Messages */}
-      <div className="bg-white rounded-lg p-4 mb-6 h-96 overflow-y-auto border border-forest-200 shadow-sm">
+      <div className="bg-white rounded-lg p-4 mb-6 h-[600px] overflow-y-auto border border-forest-200 shadow-sm">
         {chatMessages.length === 0 ? (
           <div className="text-center py-8">
             <div className="w-16 h-16 bg-forest-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -327,7 +335,7 @@ export default function ChatSection() {
       </div>
 
       {/* Input Area */}
-      <div className="flex gap-3">
+      <div className="flex gap-3" ref={inputRef}>
         <div className="flex-1">
           <textarea
             value={inputMessage}
@@ -340,14 +348,24 @@ export default function ChatSection() {
           />
         </div>
         <button
-          onClick={handleSendMessage}
+          onClick={() => handleSendMessage('learn')}
+          disabled={!inputMessage.trim() || isLoading}
+          className="btn bg-moss-600 hover:bg-moss-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          Learn
+        </button>
+        <button
+          onClick={() => handleSendMessage('fix')}
           disabled={!inputMessage.trim() || isLoading}
           className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
-          Send
+          Fix
         </button>
       </div>
     </div>
