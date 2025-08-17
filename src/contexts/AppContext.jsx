@@ -1,0 +1,178 @@
+import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import { storage } from '../utils/crypto';
+
+// Initial state
+const initialState = {
+  currentSession: null,
+  analysis: null,
+  projects: {},
+  chatMessages: [],
+  isLoading: false,
+  error: null,
+  socket: null,
+  password: null,
+
+};
+
+// Action types
+const ACTIONS = {
+  SET_LOADING: 'SET_LOADING',
+  SET_ERROR: 'SET_ERROR',
+  SET_SESSION: 'SET_SESSION',
+  SET_ANALYSIS: 'SET_ANALYSIS',
+  SET_PROJECTS: 'SET_PROJECTS',
+  ADD_CHAT_MESSAGE: 'ADD_CHAT_MESSAGE',
+  CLEAR_CHAT: 'CLEAR_CHAT',
+  SET_SOCKET: 'SET_SOCKET',
+  SET_PASSWORD: 'SET_PASSWORD',
+
+  CLEAR_SESSION: 'CLEAR_SESSION'
+};
+
+// Reducer
+function appReducer(state, action) {
+  switch (action.type) {
+    case ACTIONS.SET_LOADING:
+      return { ...state, isLoading: action.payload };
+    
+    case ACTIONS.SET_ERROR:
+      return { ...state, error: action.payload, isLoading: false };
+    
+    case ACTIONS.SET_SESSION:
+      return { ...state, currentSession: action.payload };
+    
+    case ACTIONS.SET_ANALYSIS:
+      return { ...state, analysis: action.payload };
+    
+    case ACTIONS.SET_PROJECTS:
+      return { ...state, projects: action.payload };
+    
+    case ACTIONS.ADD_CHAT_MESSAGE:
+      return { 
+        ...state, 
+        chatMessages: [...state.chatMessages, action.payload] 
+      };
+    
+    case ACTIONS.CLEAR_CHAT:
+      return { ...state, chatMessages: [] };
+    
+    case ACTIONS.SET_SOCKET:
+      return { ...state, socket: action.payload };
+    
+    case ACTIONS.SET_PASSWORD:
+      return { ...state, password: action.payload };
+    
+
+    
+    case ACTIONS.CLEAR_SESSION:
+      return { 
+        ...state, 
+        currentSession: null, 
+        analysis: null, 
+        chatMessages: [],
+
+      };
+    
+    default:
+      return state;
+  }
+}
+
+// Create context
+const AppContext = createContext();
+
+// Provider component
+export function AppProvider({ children }) {
+  const [state, dispatch] = useReducer(appReducer, initialState);
+
+  // Load projects on mount
+  useEffect(() => {
+    const projects = storage.getProjectsList();
+    dispatch({ type: ACTIONS.SET_PROJECTS, payload: projects });
+  }, []);
+
+  // Actions
+  const actions = {
+    setLoading: (loading) => dispatch({ type: ACTIONS.SET_LOADING, payload: loading }),
+    
+    setError: (error) => dispatch({ type: ACTIONS.SET_ERROR, payload: error }),
+    
+    setSession: (session) => dispatch({ type: ACTIONS.SET_SESSION, payload: session }),
+    
+    setAnalysis: (analysis) => dispatch({ type: ACTIONS.SET_ANALYSIS, payload: analysis }),
+    
+    addChatMessage: (message) => dispatch({ type: ACTIONS.ADD_CHAT_MESSAGE, payload: message }),
+    
+    clearChat: () => dispatch({ type: ACTIONS.CLEAR_CHAT }),
+    
+    setSocket: (socket) => dispatch({ type: ACTIONS.SET_SOCKET, payload: socket }),
+    
+    setPassword: (password) => dispatch({ type: ACTIONS.SET_PASSWORD, payload: password }),
+    
+
+    
+    clearSession: () => dispatch({ type: ACTIONS.CLEAR_SESSION }),
+    
+    // Save project
+    saveProject: async (projectData, password) => {
+      try {
+        const projectId = await storage.saveProject(projectData, password);
+        const projects = storage.getProjectsList();
+        dispatch({ type: ACTIONS.SET_PROJECTS, payload: projects });
+        return projectId;
+      } catch (error) {
+        dispatch({ type: ACTIONS.SET_ERROR, payload: error.message });
+        throw error;
+      }
+    },
+    
+    // Load project
+    loadProject: async (projectId, password) => {
+      try {
+        const projectData = await storage.loadProject(projectId, password);
+        if (projectData) {
+          dispatch({ type: ACTIONS.SET_SESSION, payload: projectData.sessionId });
+          dispatch({ type: ACTIONS.SET_ANALYSIS, payload: projectData.analysis });
+          return projectData;
+        }
+        return null;
+      } catch (error) {
+        dispatch({ type: ACTIONS.SET_ERROR, payload: error.message });
+        return null;
+      }
+    },
+    
+    // Delete project
+    deleteProject: (projectId) => {
+      storage.deleteProject(projectId);
+      const projects = storage.getProjectsList();
+      dispatch({ type: ACTIONS.SET_PROJECTS, payload: projects });
+    },
+    
+    // Clear all projects
+    clearAllProjects: () => {
+      storage.clearAllProjects();
+      dispatch({ type: ACTIONS.SET_PROJECTS, payload: {} });
+    }
+  };
+
+  const value = {
+    ...state,
+    ...actions
+  };
+
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+// Hook to use the context
+export function useApp() {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+}

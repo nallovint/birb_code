@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birb Code Chat - AI Code Analysis</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-code"></i>
+                    <h1>Birb Code Chat</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="helpBtn" class="btn btn-secondary">
+                        <i class="fas fa-question-circle"></i>
+                        Help
+                    </button>
+                    <button id="settingsBtn" class="btn btn-secondary">
+                        <i class="fas fa-cog"></i>
+                        Settings
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section id="uploadSection" class="upload-section">
+                <div class="upload-container">
+                    <h2>Analyze Your Code</h2>
+                    <p>Upload your code or connect to a GitHub repository to get AI-powered analysis and suggestions.</p>
+                    
+                    <!-- Tabs -->
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="local">
+                            <i class="fas fa-upload"></i>
+                            Upload Local Code
+                        </button>
+                        <button class="tab-btn" data-tab="github">
+                            <i class="fab fa-github"></i>
+                            GitHub Repository
+                        </button>
+                    </div>
+
+                    <!-- Local Upload Tab -->
+                    <div id="localTab" class="tab-content active">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h3>Drag & Drop your code folder</h3>
+                            <p>or click to browse files</p>
+                            <input type="file" id="fileInput" accept=".zip" style="display: none;">
+                            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                                Choose ZIP File
+                            </button>
+                        </div>
+                        <div class="upload-instructions">
+                            <h4>Instructions:</h4>
+                            <ol>
+                                <li>Zip your code folder</li>
+                                <li>Drag and drop the ZIP file here</li>
+                                <li>Wait for analysis to complete</li>
+                                <li>Start chatting with the AI about your code</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- GitHub Tab -->
+                    <div id="githubTab" class="tab-content">
+                        <div class="github-form">
+                            <div class="form-group">
+                                <label for="repoUrl">Repository URL:</label>
+                                <input type="text" id="repoUrl" placeholder="https://github.com/username/repository" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="githubToken">GitHub Token:</label>
+                                <div class="token-input-group">
+                                    <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="form-input">
+                                    <button id="showTokenBtn" class="btn btn-icon">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <small class="form-help">
+                                    <a href="#" id="tokenHelpLink">How to get a GitHub token?</a>
+                                </small>
+                            </div>
+                            <button id="analyzeGithubBtn" class="btn btn-primary">
+                                <i class="fas fa-search"></i>
+                                Analyze Repository
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analysis Section -->
+            <section id="analysisSection" class="analysis-section" style="display: none;">
+                <div class="analysis-container">
+                    <div class="analysis-header">
+                        <h2>Code Analysis Results</h2>
+                        <button id="newAnalysisBtn" class="btn btn-secondary">
+                            <i class="fas fa-plus"></i>
+                            New Analysis
+                        </button>
+                    </div>
+                    
+                    <div class="analysis-grid">
+                        <!-- Summary Card -->
+                        <div class="analysis-card summary-card">
+                            <h3><i class="fas fa-chart-bar"></i> Summary</h3>
+                            <div id="summaryContent" class="summary-content">
+                                <!-- Summary content will be populated here -->
+                            </div>
+                        </div>
+
+                        <!-- File Structure Card -->
+                        <div class="analysis-card">
+                            <h3><i class="fas fa-folder-tree"></i> File Structure</h3>
+                            <div id="fileStructureContent" class="file-structure-content">
+                                <!-- File structure will be populated here -->
+                            </div>
+                        </div>
+
+                        <!-- Issues Card -->
+                        <div class="analysis-card">
+                            <h3><i class="fas fa-exclamation-triangle"></i> Issues</h3>
+                            <div id="issuesContent" class="issues-content">
+                                <!-- Issues will be populated here -->
+                            </div>
+                        </div>
+
+                        <!-- Suggestions Card -->
+                        <div class="analysis-card">
+                            <h3><i class="fas fa-lightbulb"></i> Suggestions</h3>
+                            <div id="suggestionsContent" class="suggestions-content">
+                                <!-- Suggestions will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat Section -->
+            <section id="chatSection" class="chat-section" style="display: none;">
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <h2><i class="fas fa-comments"></i> AI Code Assistant</h2>
+                        <div class="chat-actions">
+                            <button id="quickReviewBtn" class="btn btn-secondary">
+                                <i class="fas fa-eye"></i>
+                                Quick Review
+                            </button>
+                            <button id="clearChatBtn" class="btn btn-secondary">
+                                <i class="fas fa-trash"></i>
+                                Clear Chat
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message system-message">
+                            <div class="message-content">
+                                <i class="fas fa-robot"></i>
+                                <p>Hello! I'm your AI code assistant. I've analyzed your codebase and I'm ready to help you with:</p>
+                                <ul>
+                                    <li>Code review and bug detection</li>
+                                    <li>Performance optimization suggestions</li>
+                                    <li>Security vulnerability analysis</li>
+                                    <li>Best practices recommendations</li>
+                                    <li>Refactoring suggestions</li>
+                                    <li>Architecture improvements</li>
+                                </ul>
+                                <p>Ask me anything about your code!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <div class="chat-input-wrapper">
+                            <textarea 
+                                id="chatInput" 
+                                placeholder="Ask me about your code, request fixes, or get suggestions..."
+                                class="chat-input"
+                                rows="3"
+                            ></textarea>
+                            <button id="sendMessageBtn" class="btn btn-primary send-btn">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <div class="chat-suggestions">
+                            <button class="suggestion-btn" data-suggestion="What are the main issues in my code?">
+                                What are the main issues in my code?
+                            </button>
+                            <button class="suggestion-btn" data-suggestion="How can I improve the performance?">
+                                How can I improve the performance?
+                            </button>
+                            <button class="suggestion-btn" data-suggestion="Suggest some refactoring improvements">
+                                Suggest some refactoring improvements
+                            </button>
+                            <button class="suggestion-btn" data-suggestion="Are there any security vulnerabilities?">
+                                Are there any security vulnerabilities?
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <h3 id="loadingMessage">Analyzing your code...</h3>
+                <p id="loadingDetails">This may take a few moments depending on the size of your codebase.</p>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div id="helpModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-question-circle"></i> Help & Guide</h2>
+                    <button class="modal-close" id="helpModalClose">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="help-section">
+                        <h3>Getting Started</h3>
+                        <p>Birb Code Chat helps you analyze your code and get AI-powered suggestions for improvements. You can either upload your local code or connect to a GitHub repository.</p>
+                    </div>
+
+                    <div class="help-section">
+                        <h3>Local Code Upload</h3>
+                        <ol>
+                            <li>Zip your entire code folder</li>
+                            <li>Drag and drop the ZIP file or click to browse</li>
+                            <li>Wait for the analysis to complete</li>
+                            <li>Start chatting with the AI about your code</li>
+                        </ol>
+                    </div>
+
+                    <div class="help-section">
+                        <h3>GitHub Integration</h3>
+                        <p>To analyze a GitHub repository, you'll need a GitHub Personal Access Token:</p>
+                        <ol>
+                            <li>Go to <a href="https://github.com/settings/tokens" target="_blank">GitHub Settings > Tokens</a></li>
+                            <li>Click "Generate new token (classic)"</li>
+                            <li>Give it a name like "Birb Code Chat"</li>
+                            <li>Select the following scopes:
+                                <ul>
+                                    <li><code>repo</code> - Full control of private repositories</li>
+                                    <li><code>read:user</code> - Read user profile data</li>
+                                </ul>
+                            </li>
+                            <li>Click "Generate token"</li>
+                            <li>Copy the token and paste it in the app</li>
+                        </ol>
+                        <div class="warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>Important:</strong> Keep your token secure and never share it publicly. The token is only used to clone your repository and is not stored permanently.
+                        </div>
+                    </div>
+
+                    <div class="help-section">
+                        <h3>Chat Features</h3>
+                        <ul>
+                            <li><strong>Code Review:</strong> Ask about potential issues and bugs</li>
+                            <li><strong>Performance:</strong> Get suggestions for optimization</li>
+                            <li><strong>Security:</strong> Identify security vulnerabilities</li>
+                            <li><strong>Best Practices:</strong> Learn about language-specific best practices</li>
+                            <li><strong>Refactoring:</strong> Get suggestions for code improvements</li>
+                            <li><strong>Architecture:</strong> Discuss code structure and design patterns</li>
+                        </ul>
+                    </div>
+
+                    <div class="help-section">
+                        <h3>Tips for Better Results</h3>
+                        <ul>
+                            <li>Be specific in your questions</li>
+                            <li>Mention specific files or functions when relevant</li>
+                            <li>Ask for code examples when you need them</li>
+                            <li>Use the suggestion buttons for common questions</li>
+                            <li>Provide additional context when needed</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settingsModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-cog"></i> Settings</h2>
+                    <button class="modal-close" id="settingsModalClose">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="settings-section">
+                        <h3>API Configuration</h3>
+                        <div class="form-group">
+                            <label for="groqApiKey">Groq API Key:</label>
+                            <div class="token-input-group">
+                                <input type="password" id="groqApiKey" placeholder="gsk_xxxxxxxxxxxxxxxxxxxx" class="form-input">
+                                <button id="showGroqKeyBtn" class="btn btn-icon">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <small class="form-help">
+                                Get your API key from <a href="https://console.groq.com/" target="_blank">Groq Console</a>
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Preferences</h3>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="autoSaveSettings">
+                                Auto-save settings
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enableNotifications">
+                                Enable notifications
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Session Management</h3>
+                        <p>Current session will be automatically cleaned up after 24 hours.</p>
+                        <button id="clearSessionBtn" class="btn btn-secondary">
+                            <i class="fas fa-trash"></i>
+                            Clear Current Session
+                        </button>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>GitHub Credentials</h3>
+                        <p>Manage your stored GitHub credentials.</p>
+                        <div id="credentialsStatus" class="credentials-status">
+                            <!-- Status will be populated here -->
+                        </div>
+                        <button id="clearCredentialsBtn" class="btn btn-secondary" style="display: none;">
+                            <i class="fas fa-key"></i>
+                            Clear Stored Credentials
+                        </button>
+                        <button id="loadCredentialsBtn" class="btn btn-secondary" style="display: none;">
+                            <i class="fas fa-download"></i>
+                            Load Credentials
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

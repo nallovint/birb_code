@@ -1,0 +1,56 @@
+{
+  "name": "birb-code-chat",
+  "version": "1.0.0",
+  "description": "A Node.js app that analyzes code structure and provides a web UI for chatting with an LLM about code",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "server": "PORT=3001 node server.js",
+    "dev:full": "concurrently \"npm run server\" \"npm run dev\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "code-analysis",
+    "llm",
+    "chat",
+    "groq",
+    "github",
+    "react"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@tailwindcss/typography": "^0.5.16",
+    "archiver": "^6.0.1",
+    "axios": "^1.11.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "fs-extra": "^11.1.1",
+    "groq-sdk": "^0.3.0",
+    "multer": "^1.4.5-lts.1",
+    "octokit": "^3.1.2",
+    "path": "^0.12.7",
+    "prismjs": "^1.30.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "socket.io": "^4.7.4",
+    "unzipper": "^0.10.14"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.0",
+    "autoprefixer": "^10.4.16",
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.2",
+    "postcss": "^8.4.32",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "tailwindcss": "^3.4.0",
+    "vite": "^5.0.0"
+  }
+}
