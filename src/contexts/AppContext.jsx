@@ -97,7 +97,21 @@ export function AppProvider({ children }) {
     
     setError: (error) => dispatch({ type: ACTIONS.SET_ERROR, payload: error }),
     
-    setSession: (session) => dispatch({ type: ACTIONS.SET_SESSION, payload: session }),
+    setSession: (session) => {
+      // Clear any existing project summary caches when setting a new session
+      if (session && session.sessionId) {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('project_summary_')) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+        console.log('Cleared project summary caches for new session');
+      }
+      dispatch({ type: ACTIONS.SET_SESSION, payload: session });
+    },
     
     setAnalysis: (analysis) => dispatch({ type: ACTIONS.SET_ANALYSIS, payload: analysis }),
     
@@ -111,7 +125,19 @@ export function AppProvider({ children }) {
     
 
     
-    clearSession: () => dispatch({ type: ACTIONS.CLEAR_SESSION }),
+    clearSession: () => {
+      // Clear project summary caches when clearing session
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('project_summary_')) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      console.log('Cleared project summary caches');
+      dispatch({ type: ACTIONS.CLEAR_SESSION });
+    },
     
     // Save project
     saveProject: async (projectData, password) => {
@@ -131,6 +157,17 @@ export function AppProvider({ children }) {
       try {
         const projectData = await storage.loadProject(projectId, password);
         if (projectData) {
+          // Clear any existing project summary caches when loading a new project
+          const keysToRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('project_summary_')) {
+              keysToRemove.push(key);
+            }
+          }
+          keysToRemove.forEach(key => localStorage.removeItem(key));
+          console.log('Cleared project summary caches for new project');
+          
           dispatch({ type: ACTIONS.SET_SESSION, payload: projectData.sessionId });
           dispatch({ type: ACTIONS.SET_ANALYSIS, payload: projectData.analysis });
           return projectData;

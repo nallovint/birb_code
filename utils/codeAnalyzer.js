@@ -132,6 +132,11 @@ function shouldIgnore(name, fullPath, isDirectory) {
  */
 async function analyzeFiles(rootPath, analysis) {
   const files = await getAllFiles(rootPath);
+  console.log(`🔍 Found ${files.length} files to analyze`);
+  
+  let processedCount = 0;
+  let skippedCount = 0;
+  let errorCount = 0;
   
   for (const file of files) {
     try {
@@ -139,14 +144,24 @@ async function analyzeFiles(rootPath, analysis) {
       const relativePath = path.relative(rootPath, file);
       
       if (CODE_EXTENSIONS.includes(ext)) {
+        console.log(`🔍 Analyzing code file: ${relativePath} (${ext})`);
         await analyzeCodeFile(file, relativePath, ext, analysis);
+        processedCount++;
       } else if (ext === '.json') {
+        console.log(`🔍 Analyzing JSON file: ${relativePath}`);
         await analyzeJsonFile(file, relativePath, analysis);
+        processedCount++;
       } else if (ext === '.md') {
+        console.log(`🔍 Analyzing Markdown file: ${relativePath}`);
         await analyzeMarkdownFile(file, relativePath, analysis);
+        processedCount++;
+      } else {
+        console.log(`🔍 Skipping file: ${relativePath} (${ext}) - not in CODE_EXTENSIONS`);
+        skippedCount++;
       }
     } catch (error) {
-      console.error(`Error analyzing file ${file}:`, error);
+      console.error(`❌ Error analyzing file ${file}:`, error);
+      errorCount++;
       analysis.issues.push({
         type: 'file_analysis_error',
         file: path.relative(rootPath, file),
@@ -154,6 +169,14 @@ async function analyzeFiles(rootPath, analysis) {
       });
     }
   }
+  
+  console.log(`📊 Analysis Summary:`);
+  console.log(`  - Total files found: ${files.length}`);
+  console.log(`  - Files processed: ${processedCount}`);
+  console.log(`  - Files skipped: ${skippedCount}`);
+  console.log(`  - Files with errors: ${errorCount}`);
+  console.log(`  - Issues found: ${analysis.issues.length}`);
+  console.log(`  - Suggestions found: ${analysis.suggestions.length}`);
 }
 
 /**
@@ -172,6 +195,7 @@ async function getAllFiles(dirPath) {
       const stats = await fs.stat(fullPath);
       
       if (shouldIgnore(item, fullPath, stats.isDirectory())) {
+        console.log(`🚫 Ignoring: ${item} (${stats.isDirectory() ? 'directory' : 'file'})`);
         continue;
       }
       
@@ -197,6 +221,15 @@ async function getAllFiles(dirPath) {
  * @param {Object} analysis - Analysis object
  */
 async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
+  const stats = await fs.stat(filePath);
+  const fileSizeKB = Math.round(stats.size / 1024);
+  
+  // Skip very large files to avoid memory issues
+  if (fileSizeKB > 1000) { // Skip files larger than 1MB
+    console.log(`  ⚠️ Skipping large file: ${relativePath} (${fileSizeKB}KB)`);
+    return;
+  }
+  
   const content = await fs.readFile(filePath, 'utf8');
   const language = getLanguageFromExtension(extension);
   
@@ -213,7 +246,9 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   
   // Analyze content patterns
   const patterns = analyzeCodePatterns(content, language);
+  
   if (patterns.issues.length > 0) {
+    console.log(`  ✅ Found ${patterns.issues.length} issues in ${relativePath}`);
     analysis.issues.push(...patterns.issues.map(issue => ({
       ...issue,
       file: relativePath
@@ -221,10 +256,15 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   }
   
   if (patterns.suggestions.length > 0) {
+    console.log(`  💡 Found ${patterns.suggestions.length} suggestions in ${relativePath}`);
     analysis.suggestions.push(...patterns.suggestions.map(suggestion => ({
       ...suggestion,
       file: relativePath
     })));
+  }
+  
+  if (patterns.issues.length === 0 && patterns.suggestions.length === 0) {
+    console.log(`  ⚪ No issues/suggestions found in ${relativePath}`);
   }
 }
 
@@ -327,7 +367,19 @@ function getLanguageFromExtension(extension) {
     '.bash': 'Bash',
     '.zsh': 'Zsh',
     '.fish': 'Fish',
-    '.ps1': 'PowerShell'
+    '.ps1': 'PowerShell',
+    // Shader files
+    '.glsl': 'GLSL',
+    '.vert': 'GLSL Vertex Shader',
+    '.frag': 'GLSL Fragment Shader',
+    '.tesc': 'GLSL Tessellation Control Shader',
+    '.tese': 'GLSL Tessellation Evaluation Shader',
+    '.geom': 'GLSL Geometry Shader',
+    '.comp': 'GLSL Compute Shader',
+    '.hlsl': 'HLSL',
+    '.fx': 'HLSL Effect File',
+    '.shader': 'Shader',
+    '.wgsl': 'WGSL'
   };
   
   return languageMap[extension] || 'Unknown';
@@ -457,7 +509,7 @@ if (process.env.NODE_ENV === 'development') {
     });
   }
   
-  // Check for hardcoded values
+  // Check for hardcoded values (longer strings)
   const hardcodedMatches = content.match(/['"`][^'"`]{20,}['"`]/g);
   if (hardcodedMatches) {
     patterns.suggestions.push({
@@ -482,6 +534,132 @@ export const config = {
       }
     });
   }
+
+  // Check for hardcoded URLs and API endpoints
+  const urlMatches = content.match(/['"`](https?:\/\/[^'"`]+)['"`]/g);
+  if (urlMatches) {
+    patterns.suggestions.push({
+      type: 'hardcoded_url',
+      message: `Found ${urlMatches.length} hardcoded URLs - consider using environment variables`,
+      recommendedFix: {
+        description: 'Extract URLs to environment variables for better configuration management',
+        codeExample: `// Instead of:
+const apiUrl = 'https://api.example.com/v1/users';
+
+// Use environment variables:
+const apiUrl = process.env.API_BASE_URL + '/v1/users';`,
+        implementation: 'Move URLs to environment variables and use them in your code.'
+      }
+    });
+  }
+
+  // Check for hardcoded numbers that might be configuration values
+  const configNumberMatches = content.match(/\b(port|timeout|delay|limit|max|min)\s*[:=]\s*(\d+)\b/gi);
+  if (configNumberMatches) {
+    patterns.suggestions.push({
+      type: 'hardcoded_config',
+      message: `Found ${configNumberMatches.length} hardcoded configuration values - consider using environment variables`,
+      recommendedFix: {
+        description: 'Extract configuration numbers to environment variables',
+        codeExample: `// Instead of:
+const port = 3000;
+const timeout = 5000;
+
+// Use environment variables:
+const port = process.env.PORT || 3000;
+const timeout = process.env.TIMEOUT || 5000;`,
+        implementation: 'Move configuration numbers to environment variables with sensible defaults.'
+      }
+    });
+  }
+
+  // Check for potential performance issues
+  const performanceIssues = [];
+  
+  // Check for nested loops (potential O(n²) complexity)
+  const nestedLoopMatches = content.match(/(for|while|forEach|map|filter|reduce)\s*\([^)]*\)\s*\{[^}]*?(for|while|forEach|map|filter|reduce)\s*\(/g);
+  if (nestedLoopMatches) {
+    performanceIssues.push({
+      type: 'nested_loops',
+      count: nestedLoopMatches.length,
+      message: 'Nested loops detected - potential performance bottleneck'
+    });
+  }
+
+  // Check for large object/array literals
+  const largeObjectMatches = content.match(/\{[^}]{500,}\}/g);
+  if (largeObjectMatches) {
+    performanceIssues.push({
+      type: 'large_objects',
+      count: largeObjectMatches.length,
+      message: 'Large object literals detected - consider external data files'
+    });
+  }
+
+  // Check for potential memory leaks
+  const memoryLeakMatches = content.match(/(addEventListener|setInterval|setTimeout)\s*\([^)]*\)/g);
+  if (memoryLeakMatches && !content.includes('removeEventListener') && !content.includes('clearInterval') && !content.includes('clearTimeout')) {
+    performanceIssues.push({
+      type: 'potential_memory_leaks',
+      count: memoryLeakMatches.length,
+      message: 'Event listeners/timeouts detected without cleanup - potential memory leak'
+    });
+  }
+
+  // Add performance issues as suggestions
+  performanceIssues.forEach(issue => {
+    patterns.suggestions.push({
+      type: issue.type,
+      message: `${issue.message} (${issue.count} instances)`,
+      recommendedFix: {
+        description: `Address ${issue.type.replace(/_/g, ' ')} for better performance`,
+        codeExample: getPerformanceFixExample(issue.type),
+        implementation: getPerformanceFixImplementation(issue.type)
+      }
+    });
+  });
+
+  // Check for accessibility issues
+  const accessibilityIssues = [];
+  
+  // Check for missing alt attributes on images
+  const imgMatches = content.match(/<img[^>]*>/g);
+  if (imgMatches) {
+    const missingAlt = imgMatches.filter(img => !img.includes('alt='));
+    if (missingAlt.length > 0) {
+      accessibilityIssues.push({
+        type: 'missing_alt_attributes',
+        count: missingAlt.length,
+        message: 'Images missing alt attributes - accessibility issue'
+      });
+    }
+  }
+
+  // Check for missing ARIA labels
+  const interactiveElements = content.match(/<(button|input|select|textarea)[^>]*>/g);
+  if (interactiveElements) {
+    const missingAria = interactiveElements.filter(el => !el.includes('aria-') && !el.includes('id='));
+    if (missingAria.length > 0) {
+      accessibilityIssues.push({
+        type: 'missing_aria_labels',
+        count: missingAria.length,
+        message: 'Interactive elements missing ARIA labels - accessibility issue'
+      });
+    }
+  }
+
+  // Add accessibility issues as suggestions
+  accessibilityIssues.forEach(issue => {
+    patterns.suggestions.push({
+      type: issue.type,
+      message: `${issue.message} (${issue.count} instances)`,
+      recommendedFix: {
+        description: `Improve accessibility by addressing ${issue.type.replace(/_/g, ' ')}`,
+        codeExample: getAccessibilityFixExample(issue.type),
+        implementation: getAccessibilityFixImplementation(issue.type)
+      }
+    });
+  });
   
   // Check for long functions (more than 50 lines)
   let functionLines = 0;
@@ -572,6 +750,93 @@ async function fetchData() {
     });
   }
   
+  // GLSL-specific patterns
+  if (language.includes('GLSL') || language === 'HLSL' || language === 'WGSL') {
+    // Check for missing precision qualifiers
+    const hasPrecision = content.includes('precision');
+    if (!hasPrecision) {
+      patterns.suggestions.push({
+        type: 'glsl_missing_precision',
+        message: 'Missing precision qualifiers - recommended for better performance and compatibility',
+        recommendedFix: {
+          description: 'Add precision qualifiers to your shader for better performance and compatibility',
+          codeExample: `// Add at the top of your shader:
+precision mediump float;
+precision mediump int;
+
+// Or for high precision:
+precision highp float;
+precision highp int;`,
+          implementation: 'Add precision qualifiers at the beginning of your shader. Use mediump for most cases, highp for high precision requirements, or lowp for better performance.'
+        }
+      });
+    }
+
+    // Check for unused variables
+    const uniformMatches = content.match(/uniform\s+\w+\s+(\w+)/g);
+    const attributeMatches = content.match(/attribute\s+\w+\s+(\w+)/g);
+    const varyingMatches = content.match(/varying\s+\w+\s+(\w+)/g);
+    
+    if (uniformMatches || attributeMatches || varyingMatches) {
+      patterns.suggestions.push({
+        type: 'glsl_unused_variables',
+        message: 'Check for unused uniform/attribute/varying variables - they can impact performance',
+        recommendedFix: {
+          description: 'Remove unused shader variables to improve performance',
+          codeExample: `// Remove unused variables:
+// uniform vec3 unusedColor; // Remove this if not used
+
+// Keep only what you need:
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+attribute vec3 position;
+varying vec2 vUv;`,
+          implementation: 'Review all uniform, attribute, and varying declarations and remove any that are not actually used in the shader code.'
+        }
+      });
+    }
+
+    // Check for hardcoded magic numbers in shaders
+    const magicNumberMatches = content.match(/\b\d+\.\d+\b/g);
+    if (magicNumberMatches && magicNumberMatches.length > 5) {
+      patterns.suggestions.push({
+        type: 'glsl_magic_numbers',
+        message: 'Found hardcoded magic numbers - consider using named constants',
+        recommendedFix: {
+          description: 'Replace magic numbers with named constants for better readability',
+          codeExample: `// Instead of:
+float brightness = color.r * 0.299 + color.g * 0.587 + color.b * 0.114;
+
+// Use named constants:
+const float RED_WEIGHT = 0.299;
+const float GREEN_WEIGHT = 0.587;
+const float BLUE_WEIGHT = 0.114;
+float brightness = color.r * RED_WEIGHT + color.g * GREEN_WEIGHT + color.b * BLUE_WEIGHT;`,
+          implementation: 'Define constants at the top of your shader for any magic numbers. This makes the code more readable and maintainable.'
+        }
+      });
+    }
+
+    // Check for missing main function
+    if (!content.includes('void main()')) {
+      patterns.issues.push({
+        type: 'glsl_missing_main',
+        severity: 'error',
+        message: 'Missing main() function - required for shader execution',
+        recommendedFix: {
+          description: 'Add a main() function to your shader',
+          codeExample: `void main() {
+    // Your shader logic here
+    gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); // For fragment shaders
+    // or
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); // For vertex shaders
+}`,
+          implementation: 'Every shader must have a main() function. Add it with the appropriate output assignments for your shader type.'
+        }
+      });
+    }
+  }
+
   // Check for potential security issues
   const evalMatches = content.match(/eval\s*\(/g);
   if (evalMatches) {
@@ -678,6 +943,125 @@ function estimateComplexity(analysis) {
     return 'Complex';
   } else {
     return 'Very Complex';
+  }
+}
+
+// Helper functions for performance fixes
+function getPerformanceFixExample(type) {
+  switch (type) {
+    case 'nested_loops':
+      return `// Instead of nested loops:
+for (let i = 0; i < array1.length; i++) {
+  for (let j = 0; j < array2.length; j++) {
+    // O(n²) complexity
+  }
+}
+
+// Use more efficient approaches:
+// 1. Use Map/Set for lookups
+const set = new Set(array2);
+for (let i = 0; i < array1.length; i++) {
+  if (set.has(array1[i])) {
+    // O(n) complexity
+  }
+}
+
+// 2. Use flatMap for transformations
+const result = array1.flatMap(item => 
+  array2.filter(other => condition(item, other))
+);`;
+    
+    case 'large_objects':
+      return `// Instead of large inline objects:
+const config = {
+  // 500+ lines of configuration
+};
+
+// Use external files:
+// config.js
+export const config = {
+  // Import from separate files
+  ...import('./config/database.js'),
+  ...import('./config/api.js')
+};`;
+    
+    case 'potential_memory_leaks':
+      return `// Instead of adding listeners without cleanup:
+element.addEventListener('click', handler);
+
+// Always clean up:
+const handler = () => { /* ... */ };
+element.addEventListener('click', handler);
+
+// Clean up on component unmount:
+useEffect(() => {
+  return () => {
+    element.removeEventListener('click', handler);
+  };
+}, []);`;
+    
+    default:
+      return 'Review the code for potential performance improvements.';
+  }
+}
+
+function getPerformanceFixImplementation(type) {
+  switch (type) {
+    case 'nested_loops':
+      return 'Replace nested loops with more efficient data structures like Maps, Sets, or use built-in array methods like flatMap. Consider if the nested iteration is necessary or if it can be optimized.';
+    
+    case 'large_objects':
+      return 'Move large object literals to separate files and import them. This improves maintainability and reduces bundle size.';
+    
+    case 'potential_memory_leaks':
+      return 'Always clean up event listeners, intervals, and timeouts when components unmount or when they are no longer needed. Use useEffect cleanup functions in React.';
+    
+    default:
+      return 'Review and optimize the code for better performance.';
+  }
+}
+
+// Helper functions for accessibility fixes
+function getAccessibilityFixExample(type) {
+  switch (type) {
+    case 'missing_alt_attributes':
+      return `// Instead of:
+<img src="image.jpg" />
+
+// Add descriptive alt text:
+<img src="image.jpg" alt="Description of the image" />
+
+// For decorative images:
+<img src="decoration.jpg" alt="" role="presentation" />`;
+    
+    case 'missing_aria_labels':
+      return `// Instead of:
+<button>Click me</button>
+<input type="text" />
+
+// Add proper labels:
+<button aria-label="Close dialog">X</button>
+<input type="text" aria-label="Search query" />
+
+// Or use associated labels:
+<label for="search">Search:</label>
+<input type="text" id="search" />`;
+    
+    default:
+      return 'Add appropriate accessibility attributes to improve user experience for screen readers and other assistive technologies.';
+  }
+}
+
+function getAccessibilityFixImplementation(type) {
+  switch (type) {
+    case 'missing_alt_attributes':
+      return 'Add descriptive alt text to all images. Use empty alt="" for decorative images. Ensure alt text conveys the same information as the image.';
+    
+    case 'missing_aria_labels':
+      return 'Add aria-label, aria-labelledby, or associated label elements to all interactive elements. This helps screen readers understand the purpose of each element.';
+    
+    default:
+      return 'Review and improve accessibility by adding appropriate ARIA attributes and labels.';
   }
 }
 

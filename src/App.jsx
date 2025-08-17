@@ -4,7 +4,9 @@ import Header from './components/Header';
 import ProjectSelector from './components/ProjectSelector';
 import UploadSection from './components/UploadSection';
 import AnalysisSection from './components/AnalysisSection';
+import ProjectSummary from './components/ProjectSummary';
 import ChatSection from './components/ChatSection';
+import config from './config';
 
 import LoadingOverlay from './components/LoadingOverlay';
 import Notification from './components/Notification';
@@ -25,7 +27,7 @@ function AppContent() {
   useEffect(() => {
     if (!socket && window.io) {
       console.log('Initializing Socket.IO connection...');
-      const newSocket = window.io('http://localhost:3001', {
+      const newSocket = window.io(config.socketUrl, {
         transports: ['polling', 'websocket'],
         timeout: 20000,
         forceNew: true
@@ -171,6 +173,13 @@ function AppContent() {
         {analysis && (
           <div className="max-w-7xl mx-auto">
             <AnalysisSection />
+          </div>
+        )}
+        
+        {/* Project Summary - Show when session is active */}
+        {currentSession && (
+          <div className="max-w-7xl mx-auto">
+            <ProjectSummary />
           </div>
         )}
         

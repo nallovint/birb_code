@@ -10,7 +10,7 @@ const unzipper = require('unzipper');
 require('dotenv').config();
 
 const { analyzeCodeStructure } = require('./utils/codeAnalyzer');
-const { chatWithLLM } = require('./utils/groqClient');
+const { chatWithLLM, generateProjectSummary } = require('./utils/groqClient');
 const { GitHubService } = require('./utils/githubService');
 const { GitHubOAuth } = require('./utils/githubOAuth');
 const crypto = require('crypto');
@@ -142,6 +142,10 @@ if (process.env.NODE_ENV === 'production') {
   app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   });
+  // Catch-all route for SPA routing
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  });
 }
 
 // Upload and analyze local code
@@ -161,7 +165,15 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       .promise();
 
     // Analyze code structure
+    console.log('🚀 Starting code analysis for local upload session:', sessionId);
+    console.log('📁 Session directory:', sessionDir);
     const analysis = await analyzeCodeStructure(sessionDir);
+    console.log('✅ Analysis completed for local upload session:', sessionId);
+    console.log('📊 Analysis summary:', {
+      totalFiles: analysis.summary?.totalFiles,
+      issues: analysis.issues?.length,
+      suggestions: analysis.suggestions?.length
+    });
     
     // Store session data
     sessions.set(sessionId, {
@@ -180,7 +192,8 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       message: 'Code analyzed successfully' 
     });
   } catch (error) {
-    console.error('Error analyzing local code:', error);
+    console.error('❌ Error analyzing local code:', error);
+    console.error('❌ Error stack:', error.stack);
     res.status(500).json({ error: 'Failed to analyze code' });
   }
 });
@@ -202,7 +215,16 @@ app.post('/api/analyze-github', async (req, res) => {
     await githubService.cloneRepository(repoUrl, sessionDir);
 
     // Analyze code structure
+    console.log('🚀 Starting code analysis for GitHub session:', sessionId);
+    console.log('📁 Session directory:', sessionDir);
+    console.log('🔗 Repository URL:', repoUrl);
     const analysis = await analyzeCodeStructure(sessionDir);
+    console.log('✅ Analysis completed for GitHub session:', sessionId);
+    console.log('📊 Analysis summary:', {
+      totalFiles: analysis.summary?.totalFiles,
+      issues: analysis.issues?.length,
+      suggestions: analysis.suggestions?.length
+    });
     
     // Store session data
     sessions.set(sessionId, {
@@ -219,7 +241,8 @@ app.post('/api/analyze-github', async (req, res) => {
       message: 'GitHub repository analyzed successfully' 
     });
   } catch (error) {
-    console.error('Error analyzing GitHub repository:', error);
+    console.error('❌ Error analyzing GitHub repository:', error);
+    console.error('❌ Error stack:', error.stack);
     res.status(500).json({ error: 'Failed to analyze GitHub repository' });
   }
 });
@@ -273,6 +296,29 @@ app.get('/api/session/:sessionId', (req, res) => {
     createdAt: session.createdAt,
     repoUrl: session.repoUrl
   });
+});
+
+// Generate project summary
+app.post('/api/project-summary', async (req, res) => {
+  try {
+    const { sessionId, analysis } = req.body;
+    
+    if (!analysis) {
+      return res.status(400).json({ error: 'Analysis data is required' });
+    }
+
+    console.log('Generating project summary for session:', sessionId);
+    
+    // Generate the project summary using the LLM
+    const summary = await generateProjectSummary(analysis);
+    
+    console.log('Project summary generated successfully');
+    
+    res.json(summary);
+  } catch (error) {
+    console.error('Error generating project summary:', error);
+    res.status(500).json({ error: 'Failed to generate project summary' });
+  }
 });
 
 // Clean up old sessions (older than 24 hours)

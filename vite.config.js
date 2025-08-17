@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   root: 'src',
   server: {
@@ -15,12 +15,17 @@ export default defineConfig({
       '/socket.io': {
         target: 'http://localhost:3001',
         changeOrigin: true,
-        ws: true
+        ws: true,
+        rewrite: (path) => path
       }
     }
   },
   build: {
     outDir: '../dist',
     emptyOutDir: true
+  },
+  define: {
+    // Make environment variables available to the client
+    __DEV__: mode === 'development'
   }
-})
+}))

@@ -339,8 +339,346 @@ function findOriginalCode(filePath, analysis) {
   return null;
 }
 
+/**
+ * Generate a comprehensive project summary
+ * @param {Object} analysis - Code analysis results
+ * @returns {Promise<Object>} Project summary with functionality breakdown
+ */
+async function generateProjectSummary(analysis) {
+  console.log('🔍 generateProjectSummary called');
+  try {
+         const systemPrompt = `You are an expert software architect and code analyst. Your task is to analyze a codebase and provide a comprehensive summary that includes:
+
+1. **Project Overview**: A clear, concise description of what the project does based on the actual files and structure
+2. **Main Functionality**: Break down the project into its core functional areas, with each area including:
+   - Name of the functionality
+   - Description of what it does
+   - Key files involved in implementing this functionality
+3. **Architecture & Structure**: Describe the overall architecture and code organization
+4. **Key Technologies**: List the main technologies, frameworks, and tools used
+5. **Development Notes**: Any important observations about code quality, patterns, or development approach
+
+ **CRITICAL: You MUST respond with ONLY valid JSON. No markdown formatting, no explanations, no additional text. Just pure JSON.**
+
+ **Required JSON Format:**
+ {
+   "overview": "Brief project description",
+   "functionality": [
+     {
+       "name": "Functionality Name",
+       "description": "What this functionality does",
+       "keyFiles": ["file1.js", "file2.js"]
+     }
+   ],
+   "architecture": "Description of overall architecture",
+   "technologies": ["tech1", "tech2"],
+   "developmentNotes": "Important observations"
+ }
+
+ **CRITICAL RULES:**
+ - Start your response with { and end with }
+ - Do not include any text before or after the JSON
+ - Do not include markdown code blocks
+ - Do not include explanations or notes
+ - Do not include phrases like "Here is the comprehensive project summary:"
+ - Do not include any introductory text
+ - Use proper JSON escaping for quotes and special characters
+ - Ensure all strings are properly quoted
+ - Your response must be parseable by JSON.parse() without any preprocessing
+
+**Analysis Context:**
+- Total Files: ${analysis.summary?.totalFiles || 'Unknown'}
+- Languages: ${analysis.summary?.languages?.join(', ') || 'Unknown'}
+- Complexity: ${analysis.summary?.estimatedComplexity || 'Unknown'}
+- Key Files: ${analysis.summary?.keyFilesCount || 0}
+- Issues Found: ${analysis.summary?.issuesCount || 0}
+- Suggestions: ${analysis.summary?.suggestionsCount || 0}
+
+**IMPORTANT: Base your analysis ONLY on the actual files and structure provided. Do not make assumptions or use generic descriptions. Analyze the specific project files and provide accurate, project-specific information.**
+
+**REMEMBER: Respond with ONLY valid JSON. No markdown, no explanations, no additional text.**`;
+
+         const userMessage = createUserMessage(
+       "Please analyze this specific codebase and provide a comprehensive project summary. Focus on the actual files present and their specific purposes. Do not use generic descriptions - analyze the real project structure and provide accurate, project-specific information.",
+       analysis
+     );
+
+    const completion = await groq.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: systemPrompt
+        },
+        {
+          role: "user",
+          content: userMessage
+        }
+      ],
+      model: "llama3-8b-8192",
+      temperature: 0.2,
+      max_tokens: 4000,
+      top_p: 0.9,
+      stream: false
+    });
+
+        const response = completion.choices[0]?.message?.content || "Unable to generate project summary";
+    
+    console.log('🔍 LLM Response received:');
+    console.log('🔍 Response length:', response.length);
+    console.log('🔍 Response starts with:', response.substring(0, 200));
+    console.log('🔍 Response ends with:', response.substring(response.length - 200));
+    
+    // Try to parse the response as JSON
+    console.log('🔍 About to try direct JSON.parse...');
+    try {
+                  const parsed = JSON.parse(response);
+        console.log('✅ Direct JSON parse successful');
+        console.log('🔍 Parsed JSON keys:', Object.keys(parsed));
+        console.log('🔍 Has overview:', !!parsed.overview);
+        console.log('🔍 Has functionality:', !!parsed.functionality);
+        return parsed;
+        } catch (parseError) {
+          console.error('❌ Error parsing LLM response as JSON:', parseError);
+          console.error('Raw response:', response);
+          console.error('Response length:', response.length);
+          console.error('Response starts with:', response.substring(0, 100));
+          console.error('Response ends with:', response.substring(response.length - 100));
+          
+          console.log('🔍 ENTERING EXTRACTION LOGIC - THIS SHOULD APPEAR IN TERMINAL');
+        console.log('🔍 ==========================================');
+        console.log('🔍 EXTRACTION LOGIC STARTED');
+        console.log('🔍 ==========================================');
+       
+               console.log('🔍 Starting JSON extraction...');
+        console.log('🔍 Raw response type:', typeof response);
+        console.log('🔍 Raw response length:', response.length);
+        console.log('🔍 Raw response first 50 chars:', response.substring(0, 50));
+        console.log('🔍 Raw response last 50 chars:', response.substring(response.length - 50));
+        
+        // SIMPLE TEST: Just log the response to see what we're getting
+        console.log('🔍 FULL RESPONSE FOR DEBUGGING:');
+        console.log('🔍 ==========================================');
+        console.log(response);
+        console.log('🔍 ==========================================');
+        console.log('🔍 END OF FULL RESPONSE');
+        
+        // IMMEDIATE TEST: Try bracket extraction first
+        console.log('🔍 IMMEDIATE BRACKET TEST...');
+        const immediateStart = response.indexOf('{');
+        const immediateEnd = response.lastIndexOf('}');
+        console.log('🔍 Immediate brackets found at:', immediateStart, 'and', immediateEnd);
+        if (immediateStart !== -1 && immediateEnd !== -1 && immediateEnd > immediateStart) {
+          const immediateJson = response.substring(immediateStart, immediateEnd + 1);
+          console.log('🔍 Immediate JSON length:', immediateJson.length);
+          console.log('🔍 Immediate JSON starts with:', immediateJson.substring(0, 100));
+          try {
+            const immediateParse = JSON.parse(immediateJson);
+            console.log('🔍 ✅ IMMEDIATE JSON parse successful!');
+            if (immediateParse.overview && immediateParse.functionality) {
+              console.log('🔍 ✅ IMMEDIATE JSON has required fields!');
+              console.log('🔍 ✅ RETURNING IMMEDIATE JSON!');
+              return immediateParse;
+            } else {
+              console.log('🔍 ❌ IMMEDIATE JSON missing required fields:', Object.keys(immediateParse));
+            }
+          } catch (e) {
+            console.log('🔍 ❌ IMMEDIATE JSON parse failed:', e.message);
+          }
+        } else {
+          console.log('🔍 ❌ No brackets found for immediate test');
+        }
+        
+        // Try to extract JSON from the response if it's wrapped in markdown or text
+        let jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/) || 
+                       response.match(/```\s*([\s\S]*?)\s*```/) ||
+                       response.match(/\{\s*"overview"[\s\S]*?\}/) ||
+                       response.match(/\{[\s\S]*\}/);
+        
+
+        
+        console.log('🔍 Initial regex match result:', jsonMatch ? 'Found' : 'Not found');
+        if (jsonMatch) {
+          console.log('🔍 Initial regex match length:', jsonMatch[0].length);
+        }
+        
+        // If no match found, try to find the first complete JSON object
+        if (!jsonMatch) {
+          console.log('🔍 Trying bracket-based extraction...');
+          const jsonStart = response.indexOf('{');
+          const jsonEnd = response.lastIndexOf('}');
+          console.log('🔍 JSON brackets found at:', jsonStart, 'and', jsonEnd);
+          if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+            const potentialJson = response.substring(jsonStart, jsonEnd + 1);
+            console.log('🔍 Potential JSON length:', potentialJson.length);
+            console.log('🔍 Potential JSON starts with:', potentialJson.substring(0, 100));
+            // Try to parse it directly to validate
+            try {
+              const testParse = JSON.parse(potentialJson);
+              console.log('🔍 ✅ Bracket extraction JSON parsed successfully');
+              if (testParse.overview && testParse.functionality) {
+                console.log('🔍 ✅ Valid JSON found via bracket extraction');
+                jsonMatch = [potentialJson];
+              } else {
+                console.log('🔍 ❌ JSON parsed but missing required fields');
+                console.log('🔍 Available fields:', Object.keys(testParse));
+              }
+            } catch (e) {
+              console.log('🔍 ❌ Bracket extraction JSON is invalid:', e.message);
+            }
+          } else {
+            console.log('🔍 ❌ No JSON brackets found in response');
+          }
+        }
+        
+        console.log('🔍 Initial regex match:', jsonMatch ? 'Found' : 'Not found');
+        
+
+        
+        // Additional fallback: look for JSON after common prefixes
+        if (!jsonMatch) {
+          console.log('🔍 Trying prefix-based extraction...');
+          const prefixes = [
+            'Here is the comprehensive project summary:',
+            'Project summary:',
+            'Summary:',
+            'Analysis:'
+          ];
+          
+          for (const prefix of prefixes) {
+            const prefixIndex = response.indexOf(prefix);
+            console.log(`🔍 Looking for prefix "${prefix}":`, prefixIndex !== -1 ? 'Found' : 'Not found');
+            if (prefixIndex !== -1) {
+              const afterPrefix = response.substring(prefixIndex + prefix.length).trim();
+              console.log('🔍 Text after prefix:', afterPrefix.substring(0, 50) + '...');
+              const jsonStart = afterPrefix.indexOf('{');
+              const jsonEnd = afterPrefix.lastIndexOf('}');
+              console.log('🔍 JSON brackets in prefix section:', jsonStart, 'and', jsonEnd);
+              if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+                const potentialJson = afterPrefix.substring(jsonStart, jsonEnd + 1);
+                console.log('🔍 Potential JSON from prefix:', potentialJson.substring(0, 100) + '...');
+                if (potentialJson.includes('"overview"') && potentialJson.includes('"functionality"')) {
+                  console.log('🔍 ✅ Valid JSON found after prefix');
+                  jsonMatch = [potentialJson];
+                  break;
+                } else {
+                  console.log('🔍 ❌ Missing required fields in prefix JSON');
+                }
+              }
+            }
+          }
+        }
+        
+        // Final fallback: try to find any JSON object in the response
+        if (!jsonMatch) {
+          console.log('🔍 Trying final fallback - any JSON object...');
+          const jsonStart = response.indexOf('{');
+          const jsonEnd = response.lastIndexOf('}');
+          console.log('🔍 Final JSON brackets found at:', jsonStart, 'and', jsonEnd);
+          if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+            const potentialJson = response.substring(jsonStart, jsonEnd + 1);
+            console.log('🔍 Final potential JSON length:', potentialJson.length);
+            // Try to parse it directly
+            try {
+              const testParse = JSON.parse(potentialJson);
+              if (testParse.overview && testParse.functionality) {
+                console.log('🔍 ✅ Valid JSON found in final fallback');
+                jsonMatch = [potentialJson];
+              } else {
+                console.log('🔍 ❌ JSON parsed but missing required fields');
+              }
+            } catch (e) {
+              console.log('🔍 ❌ Final fallback JSON is invalid');
+            }
+          }
+        }
+       
+               if (jsonMatch) {
+          console.log('🔍 Attempting to parse extracted JSON...');
+          try {
+            const extractedJson = JSON.parse(jsonMatch[1] || jsonMatch[0]);
+            console.log('✅ Successfully extracted and parsed JSON');
+            return extractedJson;
+          } catch (extractError) {
+            console.error('❌ Error parsing extracted JSON:', extractError);
+            console.error('Extracted JSON string:', jsonMatch[1] || jsonMatch[0]);
+          }
+        } else {
+          console.log('❌ No JSON match found in response');
+        }
+       
+               console.log('🔍 Falling back to regex extraction...');
+        // Fallback: try to extract partial information from the response
+        const overviewMatch = response.match(/"overview":\s*"([^"]+)"/);
+        const architectureMatch = response.match(/"architecture":\s*"([^"]+)"/);
+        const developmentNotesMatch = response.match(/"developmentNotes":\s*"([^"]+)"/);
+        const technologiesMatch = response.match(/"technologies":\s*\[([^\]]+)\]/);
+        
+        console.log('🔍 Regex matches found:');
+        console.log('  - Overview:', overviewMatch ? 'Yes' : 'No');
+        console.log('  - Architecture:', architectureMatch ? 'Yes' : 'No');
+        console.log('  - Development Notes:', developmentNotesMatch ? 'Yes' : 'No');
+        console.log('  - Technologies:', technologiesMatch ? 'Yes' : 'No');
+        
+        // If we found all the main fields via regex, try to construct a complete JSON
+        if (overviewMatch && architectureMatch && developmentNotesMatch && technologiesMatch) {
+          console.log('🔍 All main fields found via regex, constructing JSON...');
+          try {
+            const constructedJson = {
+              overview: overviewMatch[1],
+              functionality: [], // We'll extract this separately
+              architecture: architectureMatch[1],
+              technologies: technologiesMatch[1].split(',').map(t => t.trim().replace(/"/g, '')),
+              developmentNotes: developmentNotesMatch[1]
+            };
+            console.log('🔍 ✅ Constructed JSON successfully');
+            return constructedJson;
+          } catch (e) {
+            console.log('🔍 ❌ Failed to construct JSON:', e);
+          }
+        }
+        
+        // Try to extract functionality array
+        const functionalityMatch = response.match(/"functionality":\s*\[([\s\S]*?)\]/);
+        let functionality = [];
+        if (functionalityMatch) {
+          try {
+            // Extract individual functionality objects
+            const funcMatches = functionalityMatch[1].match(/\{[^}]+\}/g);
+            if (funcMatches) {
+              functionality = funcMatches.map(funcStr => {
+                const nameMatch = funcStr.match(/"name":\s*"([^"]+)"/);
+                const descMatch = funcStr.match(/"description":\s*"([^"]+)"/);
+                const filesMatch = funcStr.match(/"keyFiles":\s*\[([^\]]+)\]/);
+                
+                return {
+                  name: nameMatch ? nameMatch[1] : "Unknown",
+                  description: descMatch ? descMatch[1] : "",
+                  keyFiles: filesMatch ? filesMatch[1].split(',').map(f => f.trim().replace(/"/g, '')) : []
+                };
+              });
+            }
+          } catch (e) {
+            console.error('Error parsing functionality:', e);
+          }
+        }
+        
+        return {
+          overview: overviewMatch ? overviewMatch[1] : (response.substring(0, 500) + (response.length > 500 ? '...' : '')),
+          functionality: functionality,
+          architecture: architectureMatch ? architectureMatch[1] : "Unable to parse architecture information from LLM response",
+          technologies: technologiesMatch ? technologiesMatch[1].split(',').map(t => t.trim().replace(/"/g, '')) : [],
+          developmentNotes: developmentNotesMatch ? developmentNotesMatch[1] : "LLM response parsing failed - please try regenerating the summary"
+        };
+     }
+  } catch (error) {
+    console.error('Error generating project summary:', error);
+    throw new Error(`Failed to generate project summary: ${error.message}`);
+  }
+}
+
 module.exports = {
   chatWithLLM,
   getQuickReview,
-  getSpecificSuggestions
+  getSpecificSuggestions,
+  generateProjectSummary
 };
