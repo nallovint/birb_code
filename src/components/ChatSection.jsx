@@ -117,7 +117,7 @@ export default function ChatSection() {
 
   const MarkdownMessage = ({ content }) => {
     return (
-      <div className="prose prose-invert max-w-none prose-sm">
+      <div className="prose max-w-none prose-sm prose-headings:text-bark-900 prose-p:text-bark-800 prose-strong:text-bark-900 prose-em:text-bark-700 prose-code:text-bark-800 prose-pre:bg-bark-800 prose-pre:border prose-pre:border-bark-600 prose-pre:text-bark-100 prose-blockquote:border-forest-400 prose-blockquote:text-bark-700 prose-a:text-forest-600 prose-a:hover:text-forest-700">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -143,7 +143,7 @@ export default function ChatSection() {
                 : codeContent;
               
               return (
-                <pre className="bg-dark-800 border border-dark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm">
+                <pre className="bg-bark-800 border border-bark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm">
                   <code 
                     className={`language-${language}`}
                     dangerouslySetInnerHTML={{ __html: highlightedCode }}
@@ -155,7 +155,7 @@ export default function ChatSection() {
             
             // For inline code or simple references, use inline styling
             return (
-              <code className="bg-dark-700 px-1 py-0.5 rounded text-sm font-mono" {...props}>
+              <code className="bg-forest-100 px-1 py-0.5 rounded text-sm font-mono text-bark-800" {...props}>
                 {children}
               </code>
             );
@@ -178,7 +178,7 @@ export default function ChatSection() {
           a: ({ children, href, ...props }) => (
             <a
               href={href}
-              className="text-primary-400 hover:text-primary-300 underline"
+              className="text-forest-600 hover:text-forest-700 underline"
               target="_blank"
               rel="noopener noreferrer"
               {...props}
@@ -199,14 +199,14 @@ export default function ChatSection() {
           ),
           // Custom styling for blockquotes
           blockquote: ({ children, ...props }) => (
-            <blockquote className="border-l-4 border-primary-500 pl-4 italic text-dark-300" {...props}>
+            <blockquote className="border-l-4 border-forest-400 pl-4 italic text-bark-700" {...props}>
               {children}
             </blockquote>
           ),
           // Custom styling for tables
           table: ({ children, ...props }) => (
             <div className="overflow-x-auto">
-              <table className="min-w-full border-collapse border border-dark-600" {...props}>
+              <table className="min-w-full border-collapse border border-forest-200" {...props}>
                 {children}
               </table>
             </div>
@@ -233,8 +233,13 @@ export default function ChatSection() {
     <div className="card mb-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Chat with AI</h2>
-          <p className="text-dark-400">Ask questions about your code and get intelligent responses</p>
+          <h2 className="text-2xl font-bold text-bark-900 mb-2 flex items-center gap-2">
+            <svg className="w-6 h-6 text-forest-600" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+            Chat with Birb
+          </h2>
+          <p className="text-bark-600">Ask questions about your code and get intelligent responses</p>
         </div>
         <button
           onClick={clearChat}
@@ -249,13 +254,13 @@ export default function ChatSection() {
 
       {/* Quick Suggestions */}
       <div className="mb-6">
-        <p className="text-sm text-dark-400 mb-3">Quick suggestions:</p>
+        <p className="text-sm text-bark-600 mb-3">Quick suggestions:</p>
         <div className="flex flex-wrap gap-2">
           {quickSuggestions.map((suggestion, index) => (
             <button
               key={index}
               onClick={() => setInputMessage(suggestion)}
-              className="px-3 py-1 bg-dark-700 text-dark-300 text-sm rounded-lg hover:bg-dark-600 hover:text-dark-200 transition-colors"
+              className="px-3 py-1 bg-forest-100 text-bark-700 text-sm rounded-lg hover:bg-forest-200 hover:text-bark-800 transition-colors border border-forest-200"
             >
               {suggestion}
             </button>
@@ -264,16 +269,16 @@ export default function ChatSection() {
       </div>
 
       {/* Chat Messages */}
-      <div className="bg-dark-700 rounded-lg p-4 mb-6 h-96 overflow-y-auto">
+      <div className="bg-white rounded-lg p-4 mb-6 h-96 overflow-y-auto border border-forest-200 shadow-sm">
         {chatMessages.length === 0 ? (
           <div className="text-center py-8">
-            <div className="w-16 h-16 bg-dark-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-dark-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-16 h-16 bg-forest-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-forest-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-white mb-2">Start a conversation</h3>
-            <p className="text-dark-400">Ask questions about your code to get started</p>
+            <h3 className="text-lg font-medium text-bark-900 mb-2">Start a conversation</h3>
+            <p className="text-bark-600">Ask questions about your code to get started</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -285,10 +290,10 @@ export default function ChatSection() {
                 <div
                   className={`max-w-[80%] rounded-lg p-3 ${
                     message.type === 'user'
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-forest-600 text-white'
                       : message.type === 'error'
                       ? 'bg-red-600 text-white'
-                      : 'bg-dark-600 text-dark-100'
+                      : 'bg-forest-50 text-bark-800 border border-forest-200'
                   }`}
                 >
                   {message.type === 'user' ? (
@@ -296,7 +301,9 @@ export default function ChatSection() {
                       {message.content}
                     </div>
                   ) : (
-                    <MarkdownMessage content={message.content} />
+                    <div className="text-bark-800">
+                      <MarkdownMessage content={message.content} />
+                    </div>
                   )}
                   <p className="text-xs opacity-70 mt-2">
                     {new Date(message.timestamp).toLocaleTimeString()}
@@ -306,10 +313,10 @@ export default function ChatSection() {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-dark-600 text-dark-100 rounded-lg p-3">
+                <div className="bg-forest-50 text-bark-800 rounded-lg p-3 border border-forest-200">
                   <div className="flex items-center gap-2">
-                    <div className="animate-spin w-4 h-4 border-2 border-dark-400 border-t-transparent rounded-full"></div>
-                    <span>AI is thinking...</span>
+                    <div className="animate-spin w-4 h-4 border-2 border-forest-400 border-t-transparent rounded-full"></div>
+                    <span>Birb is thinking...</span>
                   </div>
                 </div>
               </div>

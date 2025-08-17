@@ -120,7 +120,7 @@ function AppContent() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-dark-900 text-dark-50">
+    <div className="min-h-screen bg-forest-50 text-bark-900">
       <Header />
       
       <main className="container mx-auto px-4 py-8 max-w-7xl">
@@ -128,8 +128,8 @@ function AppContent() {
         {!currentSession && (
           <div className="mb-8">
             <div className="text-center mb-8">
-              <h1 className="text-4xl font-bold text-white mb-4">Welcome to Birb Code Chat</h1>
-              <p className="text-xl text-dark-400">Analyze your code with AI assistance</p>
+              <h1 className="text-4xl font-bold text-bark-900 mb-4">Welcome to Birb Code Chat</h1>
+              <p className="text-xl text-bark-600">Analyze your code with AI assistance</p>
             </div>
             
             {/* Project Options */}
@@ -138,13 +138,13 @@ function AppContent() {
               {hasProjects && (
                 <div className="card">
                   <div className="text-center mb-6">
-                    <div className="w-16 h-16 bg-primary-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <div className="w-16 h-16 bg-forest-600 rounded-full flex items-center justify-center mx-auto mb-4">
                       <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                       </svg>
                     </div>
-                    <h2 className="text-2xl font-bold text-white mb-2">Load Saved Project</h2>
-                    <p className="text-dark-400">Continue working on a previously analyzed project</p>
+                    <h2 className="text-2xl font-bold text-bark-900 mb-2">Load Saved Project</h2>
+                    <p className="text-bark-600">Continue working on a previously analyzed project</p>
                   </div>
                   <ProjectSelector />
                 </div>
@@ -152,15 +152,15 @@ function AppContent() {
               
               {/* New Analysis */}
               <div className="card">
-                <div className="text-center mb-6">
-                  <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
+                                  <div className="text-center mb-6">
+                    <div className="w-16 h-16 bg-moss-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-bold text-bark-900 mb-2">New Analysis</h2>
+                    <p className="text-bark-600">Upload code or connect to a GitHub repository</p>
                   </div>
-                  <h2 className="text-2xl font-bold text-white mb-2">New Analysis</h2>
-                  <p className="text-dark-400">Upload code or connect to a GitHub repository</p>
-                </div>
                 <UploadSection />
               </div>
             </div>

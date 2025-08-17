@@ -181,13 +181,13 @@ export default function UploadSection() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-dark-600 mb-6">
+      <div className="flex border-b border-forest-200 mb-6">
         <button
           onClick={() => setActiveTab('local')}
           className={`px-4 py-2 font-medium transition-colors ${
             activeTab === 'local'
-              ? 'text-primary-400 border-b-2 border-primary-400'
-              : 'text-dark-400 hover:text-dark-200'
+              ? 'text-forest-600 border-b-2 border-forest-600'
+              : 'text-bark-500 hover:text-bark-700'
           }`}
         >
           <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -197,11 +197,11 @@ export default function UploadSection() {
         </button>
         <button
           onClick={() => setActiveTab('github')}
-          className={`px-4 py-2 font-medium transition-colors ${
-            activeTab === 'github'
-              ? 'text-primary-400 border-b-2 border-primary-400'
-              : 'text-dark-400 hover:text-dark-200'
-          }`}
+                      className={`px-4 py-2 font-medium transition-colors ${
+              activeTab === 'github'
+                ? 'text-forest-600 border-b-2 border-forest-600'
+                : 'text-bark-500 hover:text-bark-700'
+            }`}
         >
           <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -219,11 +219,11 @@ export default function UploadSection() {
             onDragOver={handleDragOver}
             onClick={() => fileInputRef.current?.click()}
           >
-            <svg className="w-12 h-12 text-dark-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-12 h-12 text-forest-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
-            <h3 className="text-lg font-medium text-white mb-2">Upload ZIP File</h3>
-            <p className="text-dark-400 mb-4">Drag and drop your code ZIP file here, or click to browse</p>
+            <h3 className="text-lg font-medium text-bark-900 mb-2">Upload ZIP File</h3>
+            <p className="text-bark-600 mb-4">Drag and drop your code ZIP file here, or click to browse</p>
             <button className="btn btn-primary">
               Choose File
             </button>
@@ -237,22 +237,22 @@ export default function UploadSection() {
           </div>
 
           {/* Save Project Options */}
-          <div className="bg-dark-700 rounded-lg p-4">
+          <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
             <div className="flex items-center gap-3 mb-4">
               <input
                 type="checkbox"
                 id="saveLocal"
                 checked={saveCredentials}
                 onChange={(e) => setSaveCredentials(e.target.checked)}
-                className="rounded border-dark-600 bg-dark-800 text-primary-600 focus:ring-primary-500"
+                className="rounded border-forest-300 bg-white text-forest-600 focus:ring-forest-500"
               />
-              <label htmlFor="saveLocal" className="text-sm font-medium text-white">
+              <label htmlFor="saveLocal" className="text-sm font-medium text-bark-900">
                 Save this project for later
               </label>
             </div>
             {saveCredentials && (
               <div>
-                <label htmlFor="localPassword" className="block text-sm font-medium text-dark-200 mb-2">
+                <label htmlFor="localPassword" className="block text-sm font-medium text-bark-700 mb-2">
                   Password to encrypt project data
                 </label>
                 <input
@@ -279,15 +279,15 @@ export default function UploadSection() {
           {selectedRepository ? (
             <div className="card">
               <h3 className="text-lg font-medium text-white mb-4">Selected Repository</h3>
-              <div className="bg-dark-700 border border-dark-600 rounded-lg p-4">
+              <div className="bg-forest-50 border border-forest-200 rounded-lg p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className="font-medium text-white">{selectedRepository.fullName || selectedRepository.name}</h4>
-                    <p className="text-sm text-dark-400">{selectedRepository.description}</p>
-                    <div className="flex items-center gap-4 mt-2 text-xs text-dark-400">
+                    <h4 className="font-medium text-bark-900">{selectedRepository.fullName || selectedRepository.name}</h4>
+                    <p className="text-sm text-bark-600">{selectedRepository.description}</p>
+                    <div className="flex items-center gap-4 mt-2 text-xs text-bark-600">
                       {selectedRepository.language && (
                         <span className="flex items-center gap-1">
-                          <div className="w-2 h-2 bg-primary-500 rounded-full"></div>
+                          <div className="w-2 h-2 bg-forest-500 rounded-full"></div>
                           {selectedRepository.language}
                         </span>
                       )}
@@ -297,7 +297,7 @@ export default function UploadSection() {
                   </div>
                   <button
                     onClick={() => setSelectedRepository(null)}
-                    className="text-dark-400 hover:text-red-400 transition-colors"
+                    className="text-bark-500 hover:text-red-500 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

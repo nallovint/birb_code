@@ -8,7 +8,7 @@
   }
   
   body {
-    @apply bg-dark-900 text-dark-50;
+    @apply bg-forest-50 text-bark-900;
   }
 }
 
@@ -18,11 +18,11 @@
   }
   
   .btn-primary {
-    @apply bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+    @apply bg-forest-600 text-white hover:bg-forest-700 focus:ring-forest-500;
   }
   
   .btn-secondary {
-    @apply bg-dark-700 text-dark-200 border border-dark-600 hover:bg-dark-600 hover:text-dark-100 focus:ring-dark-500;
+    @apply bg-forest-100 text-bark-700 border border-forest-300 hover:bg-forest-200 hover:text-bark-800 focus:ring-forest-500;
   }
   
   .btn-danger {
@@ -30,11 +30,11 @@
   }
   
   .input {
-    @apply w-full px-3 py-2 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+    @apply w-full px-3 py-2 bg-white border border-forest-300 rounded-lg text-bark-900 placeholder-bark-500 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:border-transparent;
   }
   
   .card {
-    @apply bg-dark-800 border border-dark-700 rounded-xl p-6 shadow-lg;
+    @apply bg-white border border-forest-200 rounded-xl p-6 shadow-lg;
   }
   
   .modal-overlay {
@@ -42,14 +42,14 @@
   }
   
   .modal-content {
-    @apply bg-dark-800 border border-dark-700 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto;
+    @apply bg-white border border-forest-200 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto;
   }
 }
 
-/* Custom markdown styling for dark theme */
+/* Custom markdown styling for forest theme */
 @layer utilities {
   .prose-invert {
-    @apply text-dark-100;
+    @apply text-bark-100;
   }
   
   .prose-invert h1,
@@ -87,15 +87,15 @@
   }
   
   .prose-invert code {
-    @apply bg-dark-700 text-primary-300 px-1 py-0.5 rounded text-sm font-mono;
+    @apply bg-bark-700 text-moss-300 px-1 py-0.5 rounded text-sm font-mono;
   }
   
   .prose-invert pre {
-    @apply bg-dark-800 border border-dark-600 rounded-lg p-4 overflow-x-auto mb-4;
+    @apply bg-bark-800 border border-bark-600 rounded-lg p-4 overflow-x-auto mb-4;
   }
   
   .prose-invert pre code {
-    @apply bg-transparent p-0 text-dark-100;
+    @apply bg-transparent p-0 text-bark-100;
   }
   
   .prose-invert blockquote {
@@ -111,11 +111,11 @@
   }
   
   .prose-invert td {
-    @apply border border-dark-600 px-3 py-2 text-dark-100;
+    @apply border border-bark-600 px-3 py-2 text-bark-100;
   }
   
   .prose-invert a {
-    @apply text-primary-400 hover:text-primary-300 underline;
+    @apply text-moss-400 hover:text-moss-300 underline;
   }
   
   .prose-invert strong {
@@ -123,20 +123,20 @@
   }
   
   .prose-invert em {
-    @apply italic text-dark-200;
+    @apply italic text-bark-200;
   }
 }
 
-/* Custom Prism.js theme overrides for better dark theme integration */
+/* Custom Prism.js theme overrides for better forest theme integration */
 pre[class*="language-"] {
-  @apply bg-dark-800 border border-dark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm;
-  background: #1a1a1a !important;
-  border: 1px solid #374151 !important;
+  @apply bg-bark-800 border border-bark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm;
+  background: #1c1917 !important;
+  border: 1px solid #44403c !important;
 }
 
 code[class*="language-"] {
-  @apply text-dark-100;
-  color: #e5e7eb !important;
+  @apply text-bark-100;
+  color: #f5f5f4 !important;
   text-shadow: none !important;
 }
 
