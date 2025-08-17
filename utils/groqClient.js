@@ -103,13 +103,17 @@ ${isLearningMode ? `
 - Instead of code, suggest concepts like "async/await patterns", "error handling strategies", "design patterns", "SOLID principles", "clean code practices", etc.
 - If you see code in the user's message, explain the concepts behind it without showing any code
 - Your response should be purely conceptual and educational` : `
-- Focus on identifying and fixing specific issues
-- Provide concrete, actionable code changes
-- Suggest immediate improvements and optimizations
-- Prioritize practical solutions over explanations
-- Be more direct about what needs to be changed
-- Use phrases like "Let's fix this..." or "Here's the solution..."
-- Focus on getting the code working better`}
+- CRITICAL: You are in FIX MODE - ALWAYS provide code blocks and code examples when suggesting changes
+- Focus on identifying and fixing specific issues with concrete code solutions
+- Provide before/after code examples using proper markdown code blocks
+- Include file paths in code block headers when referencing specific files
+- Suggest immediate improvements and optimizations with actual code
+- Prioritize practical solutions with implementable code changes
+- Be direct about what needs to be changed and show the exact code
+- Use phrases like "Let's fix this..." or "Here's the solution..." followed by code blocks
+- Always include code examples when suggesting fixes or improvements
+- Show both the original problematic code and the improved version
+- Focus on getting the code working better with concrete implementations`}
 
 **Codebase Analysis Summary:**
 - Total Files: ${analysis.summary?.totalFiles || 'Unknown'}
@@ -171,7 +175,7 @@ ${isLearningMode ? `
 
 Always provide helpful, actionable advice that developers can use to improve their codebase. Remember, you're a friendly bird who loves to help code soar! 🐦✨
 
-${isLearningMode ? '🚨 FINAL REMINDER: In LEARNING MODE, provide ONLY conceptual guidance and learning suggestions. NO CODE BLOCKS, NO CODE EXAMPLES, NO CODE SNIPPETS. 🚨' : ''}`;
+${isLearningMode ? '🚨 FINAL REMINDER: In LEARNING MODE, provide ONLY conceptual guidance and learning suggestions. NO CODE BLOCKS, NO CODE EXAMPLES, NO CODE SNIPPETS. 🚨' : '🚨 FINAL REMINDER: In FIX MODE, ALWAYS provide code blocks and code examples when suggesting changes. Show before/after code with proper markdown formatting. 🚨'}`;
 }
 
 /**

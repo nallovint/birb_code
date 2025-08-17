@@ -62,8 +62,9 @@ app.get('/api/auth/github/callback', async (req, res) => {
     const accessToken = await githubOAuth.getAccessToken(code);
     const userInfo = await githubOAuth.getUserInfo(accessToken);
     
-    // In development mode, redirect back to frontend with data
-    if (process.env.NODE_ENV === 'development') {
+    // Always redirect to frontend in development (when running on localhost)
+    const isLocalhost = req.get('host')?.includes('localhost') || req.get('host')?.includes('127.0.0.1');
+    if (isLocalhost) {
       const frontendUrl = 'http://localhost:5173';
       const redirectUrl = `${frontendUrl}?oauth_success=true&access_token=${encodeURIComponent(accessToken)}&user=${encodeURIComponent(JSON.stringify(userInfo))}`;
       return res.redirect(redirectUrl);
@@ -78,7 +79,8 @@ app.get('/api/auth/github/callback', async (req, res) => {
   } catch (error) {
     console.error('GitHub OAuth callback error:', error);
     
-    if (process.env.NODE_ENV === 'development') {
+    const isLocalhost = req.get('host')?.includes('localhost') || req.get('host')?.includes('127.0.0.1');
+    if (isLocalhost) {
       const frontendUrl = 'http://localhost:5173';
       const redirectUrl = `${frontendUrl}?oauth_error=${encodeURIComponent('OAuth authentication failed')}`;
       return res.redirect(redirectUrl);

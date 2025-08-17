@@ -41,6 +41,8 @@ export default function ChatSection() {
       
       const handleChatResponse = (data) => {
         console.log('Received chat-response:', data);
+        console.log('Response content:', data.response);
+        console.log('Contains code blocks:', data.response.includes('```'));
         addChatMessage({
           id: Date.now(),
           type: 'assistant',

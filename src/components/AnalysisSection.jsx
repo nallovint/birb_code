@@ -100,14 +100,14 @@ export default function AnalysisSection() {
       <div className="space-y-2">
         {analysis.fileStructure?.slice(0, 50).map((item, index) => (
           <div key={index} className="flex items-center gap-2 text-sm">
-            <span className="text-dark-400">
+            <span className="text-bark-600">
               {item.type === 'directory' ? '📁' : '📄'}
             </span>
-            <span className="text-white font-mono">{item.path}</span>
+            <span className="text-bark-900 font-mono">{item.path}</span>
           </div>
         ))}
         {analysis.fileStructure?.length > 50 && (
-          <p className="text-dark-400 text-sm italic">
+          <p className="text-bark-600 text-sm italic">
             ... and {analysis.fileStructure.length - 50} more files
           </p>
         )}
@@ -151,7 +151,7 @@ export default function AnalysisSection() {
       <div>
         {/* Header with Expand All button */}
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-white">
+          <h3 className="text-lg font-medium text-bark-900">
             Issues ({allIssues.length})
           </h3>
                       <button
@@ -201,7 +201,7 @@ export default function AnalysisSection() {
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-white">{issue.type}</h4>
+                          <h4 className="font-medium text-bark-900">{issue.type}</h4>
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                             (issue.severity || issue.priority) === 'high' ? 'bg-red-100 text-red-800' :
                             (issue.severity || issue.priority) === 'medium' ? 'bg-yellow-100 text-yellow-800' :
@@ -271,9 +271,9 @@ export default function AnalysisSection() {
                           {issue.recommendedFix.codeExample && (
                             <div className="mb-4">
                               <h6 className="font-medium text-bark-900 mb-2">Code Example</h6>
-                              <pre className="bg-white border border-forest-200 rounded-lg p-4 overflow-x-auto">
+                              <pre className="bg-bark-800 border border-bark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm">
                                 <code 
-                                  className={`text-sm language-${language}`}
+                                  className={`language-${language}`}
                                   dangerouslySetInnerHTML={{ __html: highlightCode(issue.recommendedFix.codeExample, language) }}
                                 />
                               </pre>
@@ -318,8 +318,8 @@ export default function AnalysisSection() {
     <div className="mb-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Code Analysis</h2>
-          <p className="text-dark-400">Detailed analysis of your codebase</p>
+          <h2 className="text-2xl font-bold text-bark-900 mb-2">Code Analysis</h2>
+          <p className="text-bark-600">Detailed analysis of your codebase</p>
         </div>
       </div>
 
