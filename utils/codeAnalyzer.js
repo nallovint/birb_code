@@ -7,7 +7,10 @@ const CODE_EXTENSIONS = [
   '.php', '.rb', '.go', '.rs', '.swift', '.kt', '.scala', '.clj',
   '.html', '.css', '.scss', '.sass', '.vue', '.svelte', '.astro',
   '.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
-  '.md', '.txt', '.sh', '.bash', '.zsh', '.fish', '.ps1'
+  '.md', '.txt', '.sh', '.bash', '.zsh', '.fish', '.ps1',
+  // Shader files
+  '.glsl', '.vert', '.frag', '.tesc', '.tese', '.geom', '.comp',
+  '.hlsl', '.fx', '.shader', '.wgsl'
 ];
 
 // Directories to ignore
