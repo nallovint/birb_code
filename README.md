@@ -98,46 +98,7 @@
 6. **Access the application**
    Navigate to `http://your-server-ip:8080`
 
-#### Option 2: Docker Deployment
 
-1. **Create a Dockerfile**
-   ```dockerfile
-   FROM node:18-alpine
-   
-   WORKDIR /app
-   
-   COPY package*.json ./
-   RUN npm ci --only=production
-   
-   COPY . .
-   RUN npm run build
-   
-   EXPOSE 8080
-   
-   CMD ["npm", "start"]
-   ```
-
-2. **Build and run the Docker container**
-   ```bash
-   docker build -t birb-code-chat .
-   docker run -p 8080:8080 --env-file .env birb-code-chat
-   ```
-
-#### Option 3: Platform-as-a-Service (Heroku, Railway, etc.)
-
-1. **Prepare for deployment**
-   ```bash
-   npm run build
-   ```
-
-2. **Set environment variables in your platform dashboard**
-   - `NODE_ENV=production`
-   - `PORT=8080` (or your platform's preferred port)
-   - `GROQ_API_KEY=your_api_key`
-   - `GITHUB_CLIENT_ID=your_client_id`
-   - `GITHUB_CLIENT_SECRET=your_client_secret`
-
-3. **Deploy using your platform's CLI or dashboard**
 
 #### Production Considerations
 
@@ -210,8 +171,12 @@ For GitHub repository browsing:
 
 1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
 2. Create a new OAuth App
+![Image 1](guides/images/image_1.png)
 3. Set Authorization callback URL to `http://localhost:8080/api/auth/github/callback` (local) or `https://your-domain.com/api/auth/github/callback` (production)
-4. Add Client ID and Secret to your `.env` file
+![Image 2](guides/images/image_2.png)
+4. Generate a `New Client Secret` and then copy and paste your `Client ID` and created `Client secret` codes into the `.env` as above in `Environment Variables`
+![Image 3](guides/images/image_3.png)
+![Image 4](guides/images/image_4.png)
 
 ### Supported File Types
 
