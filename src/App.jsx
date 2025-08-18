@@ -20,7 +20,8 @@ function AppContent() {
     socket, 
     setSocket,
     projects,
-    hasProjects
+    hasProjects,
+    setAnalysisProgress
   } = useApp();
 
   // Initialize Socket.IO
@@ -44,6 +45,12 @@ function AppContent() {
 
       newSocket.on('disconnect', (reason) => {
         console.log('🔌 Socket.IO disconnected:', reason);
+      });
+
+      // Listen for analysis progress updates
+      newSocket.on('analysis-progress', (data) => {
+        console.log('📊 Analysis progress update:', data);
+        setAnalysisProgress(data.progress);
       });
 
       // Chat responses are handled in ChatSection component

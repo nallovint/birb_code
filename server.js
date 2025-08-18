@@ -164,10 +164,25 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       .pipe(unzipper.Extract({ path: sessionDir }))
       .promise();
 
-    // Analyze code structure
+    // Analyze code structure with progress tracking
     console.log('🚀 Starting code analysis for local upload session:', sessionId);
     console.log('📁 Session directory:', sessionDir);
-    const analysis = await analyzeCodeStructure(sessionDir);
+    
+    // Create a progress callback for real-time updates
+    const progressCallback = (stage, current, total, message) => {
+      const progress = {
+        stage,
+        current,
+        total,
+        percentage: total > 0 ? Math.round((current / total) * 100) : 0,
+        message
+      };
+      
+      // Emit progress to connected clients
+      io.to(sessionId).emit('analysis-progress', { sessionId, progress });
+    };
+    
+    const analysis = await analyzeCodeStructure(sessionDir, progressCallback);
     console.log('✅ Analysis completed for local upload session:', sessionId);
     console.log('📊 Analysis summary:', {
       totalFiles: analysis.summary?.totalFiles,
@@ -214,11 +229,26 @@ app.post('/api/analyze-github', async (req, res) => {
     const githubService = new GitHubService(githubToken);
     await githubService.cloneRepository(repoUrl, sessionDir);
 
-    // Analyze code structure
+    // Analyze code structure with progress tracking
     console.log('🚀 Starting code analysis for GitHub session:', sessionId);
     console.log('📁 Session directory:', sessionDir);
     console.log('🔗 Repository URL:', repoUrl);
-    const analysis = await analyzeCodeStructure(sessionDir);
+    
+    // Create a progress callback for real-time updates
+    const progressCallback = (stage, current, total, message) => {
+      const progress = {
+        stage,
+        current,
+        total,
+        percentage: total > 0 ? Math.round((current / total) * 100) : 0,
+        message
+      };
+      
+      // Emit progress to connected clients
+      io.to(sessionId).emit('analysis-progress', { sessionId, progress });
+    };
+    
+    const analysis = await analyzeCodeStructure(sessionDir, progressCallback);
     console.log('✅ Analysis completed for GitHub session:', sessionId);
     console.log('📊 Analysis summary:', {
       totalFiles: analysis.summary?.totalFiles,

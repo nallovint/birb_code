@@ -101,6 +101,50 @@ export default function AnalysisSection() {
             </div>
           </div>
         </div>
+
+        {/* New Bug Detection Card */}
+        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm text-bark-600">Bugs & Errors</p>
+              <p className="text-xl font-bold text-bark-900">
+                {analysis.issues?.filter(issue => 
+                  issue.severity === 'error' || 
+                  issue.type === 'syntax_error' || 
+                  issue.type === 'undefined_variable' ||
+                  issue.type === 'json_parse_error' ||
+                  issue.type === 'file_analysis_error'
+                ).length || 0}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* New Warnings Card */}
+        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-yellow-600 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm text-bark-600">Warnings</p>
+              <p className="text-xl font-bold text-bark-900">
+                {analysis.issues?.filter(issue => 
+                  issue.severity === 'warning' || 
+                  issue.type === 'missing_error_handling' ||
+                  issue.type === 'security_risk'
+                ).length || 0}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
   );
 
@@ -257,6 +301,24 @@ export default function AnalysisSection() {
         'long_function': '📏',
         'file_analysis_error': '❌',
         'json_parse_error': '📄',
+        // AST-detected issues
+        'undefined_variable': '🚫',
+        'unused_variable': '🗑️',
+        'syntax_error': '💥',
+        'typescript_error': '📘',
+        'typescript_parse_error': '📘',
+        'python_syntax_error': '🐍',
+        'go_syntax_error': '🐹',
+        'ast_parse_error': '🔍',
+        'potential_null_reference': '⚠️',
+        'potential_nil_dereference': '⚠️',
+        'missing_return': '↩️',
+        'undefined_usage': '❓',
+        'null_usage': '❓',
+        'loose_equality': '⚖️',
+        'console_usage': '📝',
+        'unused_function': '🗑️',
+        'unused_import': '📦',
         // Performance icons
         'nested_loops': '🐌',
         'large_objects': '📦',
@@ -286,6 +348,24 @@ export default function AnalysisSection() {
         'long_function': 'Long Functions',
         'file_analysis_error': 'File Analysis Errors',
         'json_parse_error': 'JSON Parse Errors',
+        // AST-detected issues
+        'undefined_variable': 'Undefined Variables',
+        'unused_variable': 'Unused Variables',
+        'syntax_error': 'Syntax Errors',
+        'typescript_error': 'TypeScript Errors',
+        'typescript_parse_error': 'TypeScript Parse Errors',
+        'python_syntax_error': 'Python Syntax Errors',
+        'go_syntax_error': 'Go Syntax Errors',
+        'ast_parse_error': 'AST Parse Errors',
+        'potential_null_reference': 'Potential Null References',
+        'potential_nil_dereference': 'Potential Nil Dereferences',
+        'missing_return': 'Missing Return Statements',
+        'undefined_usage': 'Undefined Usage',
+        'null_usage': 'Null Usage',
+        'loose_equality': 'Loose Equality',
+        'console_usage': 'Console Usage',
+        'unused_function': 'Unused Functions',
+        'unused_import': 'Unused Imports',
         // Performance titles
         'nested_loops': 'Nested Loops (Performance)',
         'large_objects': 'Large Objects (Performance)',

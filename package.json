@@ -23,6 +23,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@babel/parser": "^7.23.0",
+    "@babel/traverse": "^7.23.0",
     "@tailwindcss/typography": "^0.5.16",
     "archiver": "^6.0.1",
     "axios": "^1.11.0",
@@ -38,6 +40,9 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "socket.io": "^4.7.4",
+    "tree-sitter": "^0.20.6",
+    "tree-sitter-go": "^0.19.1",
+    "typescript": "^5.2.0",
     "unzipper": "^0.10.14"
   },
   "devDependencies": {
