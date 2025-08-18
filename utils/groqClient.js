@@ -1,6 +1,27 @@
+/**
+ * Birb Code Chat - Groq LLM Client
+ * 
+ * Handles all communication with the Groq LLM API for code analysis,
+ * chat functionality, and project summary generation.
+ * 
+ * Features:
+ * - Code analysis and chat with LLM
+ * - Project summary generation
+ * - Individual file analysis
+ * - Function extraction and interconnectivity mapping
+ * - Real-time code improvement suggestions
+ * 
+ * @author NalloVint
+ * @license CC BY-NC 4.0
+ * @version 1.0.0
+ */
+
 const Groq = require('groq-sdk');
 
-// Initialize Groq client
+/**
+ * Groq client instance
+ * @type {Object}
+ */
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
@@ -8,6 +29,10 @@ const groq = new Groq({
 /**
  * Chat with Groq LLM about code analysis
  * @param {Object} codeContext - Context containing code analysis and user message
+ * @param {Object} codeContext.analysis - Code analysis results
+ * @param {string} codeContext.message - User's message
+ * @param {string} codeContext.additionalContext - Additional context
+ * @param {string} codeContext.messageType - Type of message ('fix' or 'learn')
  * @returns {Promise<Object>} LLM response with code changes
  */
 async function chatWithLLM(codeContext) {
@@ -21,14 +46,10 @@ async function chatWithLLM(codeContext) {
     
     const { analysis, message, additionalContext, messageType = 'fix' } = codeContext;
     
-    // Prepare the system prompt
     const systemPrompt = createSystemPrompt(analysis, messageType);
-    
-    // Prepare the user message with context
     const userMessage = createUserMessage(message, analysis, additionalContext);
     
     console.log('Making Groq API request...');
-    // Make request to Groq
     const completion = await groq.chat.completions.create({
       messages: [
         {
@@ -40,8 +61,8 @@ async function chatWithLLM(codeContext) {
           content: userMessage
         }
       ],
-      model: "llama3-8b-8192", // Using Llama 3.1 8B model
-      temperature: 0.7, // Higher temperature for more personality
+      model: "llama3-8b-8192",
+      temperature: 0.7,
       max_tokens: 2048,
       top_p: 0.9,
       stream: false
@@ -62,6 +83,7 @@ async function chatWithLLM(codeContext) {
 /**
  * Create system prompt for code analysis
  * @param {Object} analysis - Code analysis results
+ * @param {string} messageType - Type of message ('fix' or 'learn')
  * @returns {string} System prompt
  */
 function createSystemPrompt(analysis, messageType = 'fix') {

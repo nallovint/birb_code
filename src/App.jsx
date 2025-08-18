@@ -1,3 +1,22 @@
+/**
+ * Birb Code Chat - Main React Application
+ * 
+ * The main application component that orchestrates the entire code analysis
+ * and chat interface. Handles Socket.IO connections, OAuth callbacks, and
+ * manages the overall application state.
+ * 
+ * Features:
+ * - Real-time Socket.IO communication
+ * - GitHub OAuth integration
+ * - Code analysis and chat interface
+ * - Session management
+ * - Progress tracking
+ * 
+ * @author NalloVint
+ * @license CC BY-NC 4.0
+ * @version 1.0.0
+ */
+
 import React, { useEffect } from 'react';
 import { AppProvider, useApp } from './contexts/AppContext';
 import Header from './components/Header';
@@ -11,6 +30,11 @@ import config from './config';
 import LoadingOverlay from './components/LoadingOverlay';
 import Notification from './components/Notification';
 
+/**
+ * Main application content component
+ * Handles Socket.IO initialization and OAuth callbacks
+ * @returns {JSX.Element} The main application interface
+ */
 function AppContent() {
   const { 
     currentSession, 
@@ -24,7 +48,9 @@ function AppContent() {
     setAnalysisProgress
   } = useApp();
 
-  // Initialize Socket.IO
+  /**
+   * Initialize Socket.IO connection and set up event listeners
+   */
   useEffect(() => {
     if (!socket && window.io) {
       console.log('Initializing Socket.IO connection...');
@@ -47,13 +73,10 @@ function AppContent() {
         console.log('🔌 Socket.IO disconnected:', reason);
       });
 
-      // Listen for analysis progress updates
       newSocket.on('analysis-progress', (data) => {
         console.log('📊 Analysis progress update:', data);
         setAnalysisProgress(data.progress);
       });
-
-      // Chat responses are handled in ChatSection component
 
       newSocket.on('error', (data) => {
         console.error('Socket error:', data);
@@ -64,9 +87,11 @@ function AppContent() {
         newSocket.disconnect();
       };
     }
-  }, []); // Remove socket and setSocket from dependencies
+  }, []);
 
-  // Handle GitHub OAuth callback
+  /**
+   * Handle GitHub OAuth callback from URL parameters
+   */
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const code = urlParams.get('code');
@@ -77,21 +102,17 @@ function AppContent() {
     const oauthError = urlParams.get('oauth_error');
     
     if (code && state) {
-      // Handle OAuth callback via API (fallback for production)
       const handleOAuthCallback = async () => {
         try {
           const response = await fetch(`/api/auth/github/callback?code=${code}&state=${state}`);
           const data = await response.json();
           
           if (data.success) {
-            // Store the access token and user info
             localStorage.setItem('github_access_token', data.accessToken);
             localStorage.setItem('github_user', JSON.stringify(data.user));
             
-            // Clear URL parameters
             window.history.replaceState({}, document.title, window.location.pathname);
             
-            // Reload the page to show the authenticated state
             window.location.reload();
           } else {
             console.error('OAuth callback failed:', data.error);
@@ -102,28 +123,21 @@ function AppContent() {
       };
       
       handleOAuthCallback();
-    } else if (oauthSuccess === 'true' && accessToken && userParam) {
-      // Handle OAuth success from redirect (development mode)
+    } else if (oauthSuccess && accessToken && userParam) {
       try {
         const user = JSON.parse(decodeURIComponent(userParam));
-        
-        // Store the access token and user info
         localStorage.setItem('github_access_token', accessToken);
         localStorage.setItem('github_user', JSON.stringify(user));
         
-        // Clear URL parameters
+
         window.history.replaceState({}, document.title, window.location.pathname);
         
-        // Reload the page to show the authenticated state
         window.location.reload();
       } catch (error) {
-        console.error('Error handling OAuth success:', error);
+        console.error('Error parsing OAuth user data:', error);
       }
     } else if (oauthError) {
-      // Handle OAuth error from redirect
       console.error('OAuth error:', decodeURIComponent(oauthError));
-      
-      // Clear URL parameters
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
@@ -133,7 +147,6 @@ function AppContent() {
       <Header />
       
       <main className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Welcome Section with Project Options */}
         {!currentSession && (
           <div className="mb-8">
             <div className="text-center mb-8">
@@ -141,9 +154,7 @@ function AppContent() {
               <p className="text-xl text-bark-600">Analyze your code with AI assistance</p>
             </div>
             
-            {/* Project Options */}
             <div className="grid grid-cols-1 lg:grid-cols-1 gap-8">
-              {/* Load Saved Projects */}
               {hasProjects && (
                 <div className="card">
                   <div className="text-center mb-6">
@@ -159,7 +170,6 @@ function AppContent() {
                 </div>
               )}
               
-              {/* New Analysis */}
               <div className="card">
                                   <div className="text-center mb-6">
                     <div className="w-16 h-16 bg-moss-600 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -176,21 +186,18 @@ function AppContent() {
           </div>
         )}
         
-        {/* Analysis Section - Show when analysis is available */}
         {analysis && (
           <div className="max-w-7xl mx-auto">
             <AnalysisSection />
           </div>
         )}
         
-        {/* Project Summary - Show when session is active */}
         {currentSession && (
           <div className="max-w-7xl mx-auto">
             <ProjectSummary />
           </div>
         )}
         
-        {/* Chat Section - Show when session is active */}
         {currentSession && (
           <div className="max-w-7xl mx-auto">
             <ChatSection />
@@ -200,15 +207,18 @@ function AppContent() {
 
       </main>
       
-      {/* Loading Overlay */}
       {isLoading && <LoadingOverlay />}
       
-      {/* Error Notification */}
       {error && <Notification type="error" message={error} />}
     </div>
   );
 }
 
+/**
+ * Root application component
+ * Wraps the main content with the application context provider
+ * @returns {JSX.Element} The application with context
+ */
 function App() {
   return (
     <AppProvider>

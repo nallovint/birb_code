@@ -1,26 +1,22 @@
 const fs = require('fs-extra');
 const path = require('path');
 
-// File extensions to analyze
 const CODE_EXTENSIONS = [
   '.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.cpp', '.c', '.cs', 
   '.php', '.rb', '.go', '.rs', '.swift', '.kt', '.scala', '.clj',
   '.html', '.css', '.scss', '.sass', '.vue', '.svelte', '.astro',
   '.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
   '.md', '.txt', '.sh', '.bash', '.zsh', '.fish', '.ps1',
-  // Shader files
   '.glsl', '.vert', '.frag', '.tesc', '.tese', '.geom', '.comp',
   '.hlsl', '.fx', '.shader', '.wgsl'
 ];
 
-// Directories to ignore
 const IGNORE_DIRS = [
   'node_modules', '.git', '.svn', '.hg', '.DS_Store', 'dist', 'build',
   'coverage', '.nyc_output', '.next', '.nuxt', '.cache', 'tmp',
   'vendor', '__pycache__', '.pytest_cache', '.mypy_cache'
 ];
 
-// Files to ignore
 const IGNORE_FILES = [
   'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml',
   '.gitignore', '.env', '.env.local', '.env.production'
@@ -42,7 +38,7 @@ async function analyzeCodeStructure(rootPath, progressCallback = null) {
     keyFiles: [],
     issues: [],
     suggestions: [],
-    fileContents: {} // Store file contents for function extraction
+    fileContents: {} 
   };
 
     // Stage 1: Get file structure

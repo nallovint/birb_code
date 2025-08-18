@@ -46,7 +46,7 @@
   }
 }
 
-/* Custom markdown styling for forest theme */
+
 @layer utilities {
   .prose-invert {
     @apply text-bark-100;
@@ -127,7 +127,7 @@
   }
 }
 
-/* Custom Prism.js theme overrides for better forest theme integration */
+
 pre[class*="language-"] {
   @apply bg-bark-800 border border-bark-600 rounded-lg p-4 overflow-x-auto my-4 text-sm;
   background: #1c1917 !important;

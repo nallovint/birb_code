@@ -1,3 +1,21 @@
+/**
+ * Birb Code Chat - Main Server Application
+ * 
+ * A Node.js/Express server that provides code analysis, GitHub integration,
+ * and real-time chat functionality for code review and improvement.
+ * 
+ * Features:
+ * - File upload and code analysis
+ * - GitHub OAuth integration
+ * - Real-time Socket.IO communication
+ * - LLM-powered code analysis and chat
+ * - Session management for multiple projects
+ * 
+ * @author NalloVint
+ * @license CC BY-NC 4.0
+ * @version 1.0.0
+ */
+
 const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
@@ -25,17 +43,24 @@ const io = socketIo(server, {
   transports: ['polling', 'websocket']
 });
 
-// Middleware
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Test endpoint
+/**
+ * Health check endpoint
+ * @route GET /api/test
+ * @returns {Object} Server status and timestamp
+ */
 app.get('/api/test', (req, res) => {
   res.json({ message: 'Server is running', timestamp: new Date().toISOString() });
 });
 
-// GitHub OAuth routes
+/**
+ * GitHub OAuth initiation endpoint
+ * @route GET /api/auth/github
+ * @returns {Object} OAuth URL and state for CSRF protection
+ */
 app.get('/api/auth/github', (req, res) => {
   const state = crypto.randomBytes(16).toString('hex');
   oauthStates.set(state, { timestamp: Date.now() });
@@ -44,6 +69,13 @@ app.get('/api/auth/github', (req, res) => {
   res.json({ authUrl, state });
 });
 
+/**
+ * GitHub OAuth callback endpoint
+ * @route GET /api/auth/github/callback
+ * @param {string} code - OAuth authorization code
+ * @param {string} state - CSRF protection state
+ * @returns {Object} OAuth success response or redirect
+ */
 app.get('/api/auth/github/callback', async (req, res) => {
   try {
     const { code, state } = req.query;
@@ -52,18 +84,15 @@ app.get('/api/auth/github/callback', async (req, res) => {
       return res.status(400).json({ error: 'Missing authorization code or state' });
     }
     
-    // Verify state to prevent CSRF
     if (!oauthStates.has(state)) {
       return res.status(400).json({ error: 'Invalid state parameter' });
     }
     
-    // Clean up used state
     oauthStates.delete(state);
     
     const accessToken = await githubOAuth.getAccessToken(code);
     const userInfo = await githubOAuth.getUserInfo(accessToken);
     
-    // Always redirect to frontend in development (when running on localhost)
     const isLocalhost = req.get('host')?.includes('localhost') || req.get('host')?.includes('127.0.0.1');
     if (isLocalhost) {
       const frontendUrl = 'http://localhost:5173';
@@ -71,7 +100,6 @@ app.get('/api/auth/github/callback', async (req, res) => {
       return res.redirect(redirectUrl);
     }
     
-    // In production, return JSON response
     res.json({ 
       success: true, 
       accessToken, 
@@ -91,7 +119,14 @@ app.get('/api/auth/github/callback', async (req, res) => {
   }
 });
 
-// Get user repositories
+/**
+ * Get user's GitHub repositories
+ * @route GET /api/github/repositories
+ * @param {string} accessToken - GitHub access token
+ * @param {number} page - Page number for pagination
+ * @param {number} perPage - Items per page
+ * @returns {Object} List of user repositories
+ */
 app.get('/api/github/repositories', async (req, res) => {
   try {
     const { accessToken, page = 1, perPage = 30 } = req.query;
@@ -108,7 +143,15 @@ app.get('/api/github/repositories', async (req, res) => {
   }
 });
 
-// Search repositories
+/**
+ * Search repositories
+ * @route GET /api/github/search
+ * @param {string} accessToken - GitHub access token
+ * @param {string} query - Search query
+ * @param {number} page - Page number for pagination
+ * @param {number} perPage - Items per page
+ * @returns {Object} List of repositories matching the query
+ */
 app.get('/api/github/search', async (req, res) => {
   try {
     const { accessToken, query, page = 1, perPage = 30 } = req.query;
@@ -125,31 +168,46 @@ app.get('/api/github/search', async (req, res) => {
   }
 });
 
-// Configure multer for file uploads
+/**
+ * Multer configuration for file uploads
+ * @type {Object}
+ */
 const upload = multer({ 
   dest: 'uploads/',
-  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+  limits: { fileSize: 50 * 1024 * 1024 }
 });
 
-// Store active sessions
+/**
+ * Active sessions storage
+ * @type {Map<string, Object>}
+ */
 const sessions = new Map();
 
-// Store OAuth states for CSRF protection
+/**
+ * OAuth states storage for CSRF protection
+ * @type {Map<string, Object>}
+ */
 const oauthStates = new Map();
 
-// Routes - Serve React app in production, but let Vite handle it in development
+/**
+ * Production static file serving
+ */
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static('dist'));
   app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   });
-  // Catch-all route for SPA routing
   app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   });
 }
 
-// Upload and analyze local code
+/**
+ * Upload and analyze local code
+ * @route POST /api/analyze-local
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
   try {
     if (!req.file) {
@@ -159,17 +217,14 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
     const sessionId = Date.now().toString();
     const sessionDir = path.join(__dirname, 'sessions', sessionId);
     
-    // Extract uploaded zip
     await fs.ensureDir(sessionDir);
     await fs.createReadStream(req.file.path)
       .pipe(unzipper.Extract({ path: sessionDir }))
       .promise();
 
-    // Analyze code structure with progress tracking
     console.log('🚀 Starting code analysis for local upload session:', sessionId);
     console.log('📁 Session directory:', sessionDir);
     
-    // Create a progress callback for real-time updates
     const progressCallback = (stage, current, total, message) => {
       const progress = {
         stage,
@@ -179,7 +234,6 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
         message
       };
       
-      // Emit progress to connected clients
       io.to(sessionId).emit('analysis-progress', { sessionId, progress });
     };
     
@@ -191,7 +245,6 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       suggestions: analysis.suggestions?.length
     });
     
-    // Store session data
     sessions.set(sessionId, {
       type: 'local',
       path: sessionDir,
@@ -199,7 +252,6 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       createdAt: new Date()
     });
 
-    // Clean up uploaded file
     await fs.remove(req.file.path);
 
     res.json({ 
@@ -214,7 +266,12 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
   }
 });
 
-// Analyze GitHub repository
+/**
+ * Analyze a GitHub repository
+ * @route POST /api/analyze-github
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 app.post('/api/analyze-github', async (req, res) => {
   try {
     const { repoUrl, githubToken } = req.body;
@@ -245,7 +302,6 @@ app.post('/api/analyze-github', async (req, res) => {
         message
       };
       
-      // Emit progress to connected clients
       io.to(sessionId).emit('analysis-progress', { sessionId, progress });
     };
     
@@ -257,7 +313,6 @@ app.post('/api/analyze-github', async (req, res) => {
       suggestions: analysis.suggestions?.length
     });
     
-    // Store session data
     sessions.set(sessionId, {
       type: 'github',
       path: sessionDir,
@@ -278,7 +333,12 @@ app.post('/api/analyze-github', async (req, res) => {
   }
 });
 
-// Chat with LLM about code
+/**
+ * Chat with LLM about code
+ * @route POST /api/chat
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 app.post('/api/chat', async (req, res) => {
   try {
     const { sessionId, message, context } = req.body;
@@ -292,14 +352,12 @@ app.post('/api/chat', async (req, res) => {
       return res.status(404).json({ error: 'Session not found' });
     }
 
-    // Prepare context for LLM
     const codeContext = {
       analysis: session.analysis,
       message: message,
       additionalContext: context || ''
     };
 
-    // Get response from LLM
     const result = await chatWithLLM(codeContext);
 
     res.json({ 
@@ -313,7 +371,12 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Analyze individual file with LLM
+/**
+ * Analyze individual file with LLM
+ * @route POST /api/analyze-file
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 app.post('/api/analyze-file', async (req, res) => {
   try {
     console.log('🔍 File analysis request received:', req.body);
@@ -360,7 +423,12 @@ app.post('/api/analyze-file', async (req, res) => {
   }
 });
 
-// Get session info
+/**
+ * Get session info
+ * @route GET /api/session/:sessionId
+ * @param {string} req.params.sessionId - Session ID
+ * @returns {Object} Session details
+ */
 app.get('/api/session/:sessionId', (req, res) => {
   const session = sessions.get(req.params.sessionId);
   if (!session) {
@@ -376,7 +444,12 @@ app.get('/api/session/:sessionId', (req, res) => {
   });
 });
 
-// Generate project summary
+/**
+ * Generate project summary
+ * @route POST /api/project-summary
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 app.post('/api/project-summary', async (req, res) => {
   try {
     const { sessionId, analysis } = req.body;
@@ -387,7 +460,6 @@ app.post('/api/project-summary', async (req, res) => {
 
     console.log('Generating project summary for session:', sessionId);
     
-    // Generate the project summary using the LLM
     const summary = await generateProjectSummary(analysis);
     
     console.log('Project summary generated successfully');
@@ -399,7 +471,9 @@ app.post('/api/project-summary', async (req, res) => {
   }
 });
 
-// Clean up old sessions (older than 24 hours)
+/**
+ * Clean up old sessions (older than 24 hours)
+ */
 setInterval(() => {
   const now = new Date();
   for (const [sessionId, session] of sessions.entries()) {
@@ -409,9 +483,11 @@ setInterval(() => {
       sessions.delete(sessionId);
     }
   }
-}, 60 * 60 * 1000); // Run every hour
+}, 60 * 60 * 1000);
 
-// Socket.IO for real-time chat
+/**
+ * Socket.IO event handlers for real-time communication
+ */
 io.on('connection', (socket) => {
   console.log('✅ User connected via Socket.IO:', socket.id);
 
@@ -436,7 +512,6 @@ io.on('connection', (socket) => {
       }
 
       console.log('Session found, preparing context...');
-      // Prepare context for LLM
       const codeContext = {
         analysis: session.analysis,
         message: message,
@@ -445,11 +520,9 @@ io.on('connection', (socket) => {
       };
 
       console.log('Calling chatWithLLM...');
-      // Get response from LLM
       const result = await chatWithLLM(codeContext);
       console.log('LLM response received:', result ? 'Yes' : 'No');
 
-      // Send chat response
       socket.emit('chat-response', {
         response: result.response,
         sessionId
@@ -469,9 +542,14 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 
-// Initialize GitHub OAuth with dynamic port
+/**
+ * Initialize GitHub OAuth with dynamic port
+ */
 const githubOAuth = new GitHubOAuth(PORT);
 
+/**
+ * Start the server
+ */
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Visit http://localhost:${PORT} to use the application`);
