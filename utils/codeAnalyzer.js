@@ -1115,6 +1115,256 @@ function getAccessibilityFixImplementation(type) {
   }
 }
 
+/**
+ * Create a comprehensive project index for chat context
+ * @param {Object} analysis - Code analysis results
+ * @returns {Object} Project index with structured context
+ */
+function createProjectIndex(analysis) {
+  // Ensure analysis is an object
+  if (!analysis || typeof analysis !== 'object') {
+    console.log('createProjectIndex: Invalid analysis object, returning empty index');
+    return {
+      summary: {},
+      files: {},
+      functions: {},
+      classes: {},
+      imports: {},
+      dependencies: {},
+      issues: [],
+      suggestions: [],
+      structure: [],
+      keyFiles: [],
+      patterns: {},
+      metadata: {
+        totalFiles: 0,
+        languages: [],
+        complexity: 'Unknown',
+        lastIndexed: new Date().toISOString()
+      }
+    };
+  }
+
+  const index = {
+    summary: analysis.summary || {},
+    files: {},
+    functions: {},
+    classes: {},
+    imports: {},
+    dependencies: analysis.dependencies || {},
+    issues: analysis.issues || [],
+    suggestions: analysis.suggestions || [],
+    structure: analysis.fileStructure || [],
+    keyFiles: analysis.keyFiles || [],
+    patterns: {},
+    metadata: {
+      totalFiles: analysis.summary?.totalFiles || 0,
+      languages: analysis.summary?.languages || [],
+      complexity: analysis.summary?.estimatedComplexity || 'Unknown',
+      lastIndexed: new Date().toISOString()
+    }
+  };
+
+  // Index files by content and structure
+  if (analysis.files && Array.isArray(analysis.files)) {
+    analysis.files.forEach(file => {
+      if (!file || !file.path) {
+        console.log('createProjectIndex: Skipping file without path');
+        return;
+      }
+
+      try {
+        index.files[file.path] = {
+          path: file.path,
+          language: file.language || 'unknown',
+          size: file.size || 0,
+          lines: file.lines || 0,
+          functions: file.functions || [],
+          classes: file.classes || [],
+          imports: file.imports || [],
+          exports: file.exports || [],
+          dependencies: file.dependencies || [],
+          issues: file.issues || [],
+          suggestions: file.suggestions || []
+        };
+
+        // Index functions
+        if (file.functions && Array.isArray(file.functions)) {
+          file.functions.forEach(func => {
+            if (func && func.name) {
+              const funcKey = `${file.path}:${func.name}`;
+              index.functions[funcKey] = {
+                ...func,
+                file: file.path,
+                language: file.language || 'unknown'
+              };
+            }
+          });
+        }
+
+        // Index classes
+        if (file.classes && Array.isArray(file.classes)) {
+          file.classes.forEach(cls => {
+            if (cls && cls.name) {
+              const classKey = `${file.path}:${cls.name}`;
+              index.classes[classKey] = {
+                ...cls,
+                file: file.path,
+                language: file.language || 'unknown'
+              };
+            }
+          });
+        }
+
+        // Index imports
+        if (file.imports && Array.isArray(file.imports)) {
+          file.imports.forEach(imp => {
+            if (imp && imp.module) {
+              if (!index.imports[imp.module]) {
+                index.imports[imp.module] = [];
+              }
+              index.imports[imp.module].push({
+                file: file.path,
+                import: imp
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.log(`createProjectIndex: Error processing file ${file.path}:`, error.message);
+      }
+    });
+  }
+
+  // Identify patterns
+  index.patterns = identifyCodePatterns(analysis);
+
+  return index;
+}
+
+/**
+ * Identify common code patterns in the project
+ * @param {Object} analysis - Code analysis results
+ * @returns {Object} Identified patterns
+ */
+function identifyCodePatterns(analysis) {
+  // Ensure analysis is an object
+  if (!analysis || typeof analysis !== 'object') {
+    console.log('identifyCodePatterns: Invalid analysis object, returning empty patterns');
+    return {
+      frameworks: [],
+      libraries: [],
+      architectural: [],
+      coding: []
+    };
+  }
+
+  const patterns = {
+    frameworks: [],
+    libraries: [],
+    architectural: [],
+    coding: []
+  };
+
+  // Detect frameworks and libraries
+  if (analysis.dependencies && typeof analysis.dependencies === 'object') {
+    const deps = analysis.dependencies;
+    
+    try {
+      // Frontend frameworks
+      if (deps.dependencies?.react) patterns.frameworks.push('React');
+      if (deps.dependencies?.vue) patterns.frameworks.push('Vue');
+      if (deps.dependencies?.angular) patterns.frameworks.push('Angular');
+      if (deps.dependencies?.svelte) patterns.frameworks.push('Svelte');
+      
+      // Backend frameworks
+      if (deps.dependencies?.express) patterns.frameworks.push('Express.js');
+      if (deps.dependencies?.fastify) patterns.frameworks.push('Fastify');
+      if (deps.dependencies?.koa) patterns.frameworks.push('Koa');
+      if (deps.dependencies?.next) patterns.frameworks.push('Next.js');
+      if (deps.dependencies?.nuxt) patterns.frameworks.push('Nuxt.js');
+      
+      // UI libraries
+      if (deps.dependencies?.tailwindcss) patterns.libraries.push('Tailwind CSS');
+      if (deps.dependencies?.bootstrap) patterns.libraries.push('Bootstrap');
+      if (deps.dependencies?.material) patterns.libraries.push('Material-UI');
+      if (deps.dependencies?.chakra) patterns.libraries.push('Chakra UI');
+      
+      // State management
+      if (deps.dependencies?.redux) patterns.libraries.push('Redux');
+      if (deps.dependencies?.zustand) patterns.libraries.push('Zustand');
+      if (deps.dependencies?.recoil) patterns.libraries.push('Recoil');
+    } catch (error) {
+      console.log('identifyCodePatterns: Error processing dependencies:', error.message);
+    }
+  }
+
+  // Detect architectural patterns
+  if (analysis.fileStructure && Array.isArray(analysis.fileStructure)) {
+    const structure = analysis.fileStructure;
+    
+    try {
+      // Check for common folder structures
+      if (structure.some(item => item && item.name === 'components' && item.type === 'directory')) {
+        patterns.architectural.push('Component-based architecture');
+      }
+      if (structure.some(item => item && item.name === 'pages' && item.type === 'directory')) {
+        patterns.architectural.push('Page-based routing');
+      }
+      if (structure.some(item => item && item.name === 'api' && item.type === 'directory')) {
+        patterns.architectural.push('API routes');
+      }
+      if (structure.some(item => item && item.name === 'utils' && item.type === 'directory')) {
+        patterns.architectural.push('Utility functions');
+      }
+      if (structure.some(item => item && item.name === 'hooks' && item.type === 'directory')) {
+        patterns.architectural.push('Custom hooks');
+      }
+    } catch (error) {
+      console.log('identifyCodePatterns: Error processing file structure:', error.message);
+    }
+  }
+
+  // Detect coding patterns
+  if (analysis.files && Array.isArray(analysis.files)) {
+    const files = analysis.files;
+    let hasAsyncAwait = false;
+    let hasPromises = false;
+    let hasClasses = false;
+    let hasFunctions = false;
+    
+    try {
+      files.forEach(file => {
+        if (file && file.content && typeof file.content === 'string') {
+          if (file.content.includes('async') && file.content.includes('await')) {
+            hasAsyncAwait = true;
+          }
+          if (file.content.includes('Promise')) {
+            hasPromises = true;
+          }
+          if (file.content.includes('class ')) {
+            hasClasses = true;
+          }
+          if (file.content.includes('function ') || file.content.includes('=>')) {
+            hasFunctions = true;
+          }
+        }
+      });
+
+      if (hasAsyncAwait) patterns.coding.push('Async/await pattern');
+      if (hasPromises) patterns.coding.push('Promise-based code');
+      if (hasClasses) patterns.coding.push('Class-based components');
+      if (hasFunctions) patterns.coding.push('Functional programming');
+    } catch (error) {
+      console.log('identifyCodePatterns: Error processing coding patterns:', error.message);
+    }
+  }
+
+  return patterns;
+}
+
 module.exports = {
-  analyzeCodeStructure
+  analyzeCodeStructure,
+  createProjectIndex,
+  identifyCodePatterns
 };

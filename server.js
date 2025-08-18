@@ -27,7 +27,7 @@ const archiver = require('archiver');
 const unzipper = require('unzipper');
 require('dotenv').config();
 
-const { analyzeCodeStructure } = require('./utils/codeAnalyzer');
+const { analyzeCodeStructure, createProjectIndex } = require('./utils/codeAnalyzer');
 const { chatWithLLM, generateProjectSummary, analyzeFileWithLLM } = require('./utils/groqClient');
 const { GitHubService } = require('./utils/githubService');
 const { GitHubOAuth } = require('./utils/githubOAuth');
@@ -458,13 +458,54 @@ app.post('/api/project-summary', async (req, res) => {
       return res.status(400).json({ error: 'Analysis data is required' });
     }
 
-    console.log('Generating project summary for session:', sessionId);
+    console.log('Generating project summary and index for session:', sessionId);
     
-    const summary = await generateProjectSummary(analysis);
+    // Get or create session
+    let session = sessions.get(sessionId);
+    if (!session) {
+      console.log('Session not found:', sessionId);
+      console.log('Available sessions:', Array.from(sessions.keys()));
+      
+      // For testing purposes, create a temporary session if analysis is provided
+      if (analysis) {
+        console.log('Creating temporary session for testing');
+        session = {
+          type: 'test',
+          path: null,
+          analysis: analysis,
+          createdAt: new Date()
+        };
+        sessions.set(sessionId, session);
+      } else {
+        res.status(404).json({ error: 'Session not found' });
+        return;
+      }
+    }
     
-    console.log('Project summary generated successfully');
-    
-    res.json(summary);
+    try {
+      // Generate project summary
+      console.log('Calling generateProjectSummary...');
+      const summary = await generateProjectSummary(analysis);
+      console.log('Project summary generated successfully');
+      
+      // Create project index for chat context
+      console.log('Creating project index...');
+      const projectIndex = createProjectIndex(analysis);
+      console.log('Project index created successfully');
+      
+      // Store the index in the session for chat context
+      session.projectIndex = projectIndex;
+      
+      console.log('Project summary and index generated successfully');
+      
+      res.json({
+        ...summary,
+        projectIndex: projectIndex
+      });
+    } catch (error) {
+      console.error('Error in project summary generation:', error);
+      res.status(500).json({ error: 'Failed to generate project summary: ' + error.message });
+    }
   } catch (error) {
     console.error('Error generating project summary:', error);
     res.status(500).json({ error: 'Failed to generate project summary' });
@@ -504,19 +545,35 @@ io.on('connection', (socket) => {
       console.log('Looking for session:', sessionId);
       console.log('Available sessions:', Array.from(sessions.keys()));
       
-      const session = sessions.get(sessionId);
-      if (!session) {
-        console.log('Session not found:', sessionId);
-        socket.emit('error', { message: 'Session not found' });
+          let session = sessions.get(sessionId);
+    if (!session) {
+      console.log('Session not found:', sessionId);
+      console.log('Available sessions:', Array.from(sessions.keys()));
+      
+      // For testing purposes, create a temporary session if analysis is provided
+      if (analysis) {
+        console.log('Creating temporary session for testing');
+        session = {
+          type: 'test',
+          path: null,
+          analysis: analysis,
+          createdAt: new Date()
+        };
+        sessions.set(sessionId, session);
+      } else {
+        res.status(404).json({ error: 'Session not found' });
         return;
       }
+    }
 
       console.log('Session found, preparing context...');
       const codeContext = {
         analysis: session.analysis,
+        projectIndex: session.projectIndex,
         message: message,
         additionalContext: context || '',
-        messageType: messageType
+        messageType: messageType,
+        chatHistory: context?.chatHistory || []
       };
 
       console.log('Calling chatWithLLM...');
