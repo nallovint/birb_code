@@ -13,7 +13,7 @@ import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-go';
 
 export default function AnalysisSection() {
-  const { analysis, currentSession } = useApp();
+  const { analysis, currentSession, theme } = useApp();
   const sessionId = currentSession?.sessionId;
   const [activeTab, setActiveTab] = useState('summary');
   const [expandedIssues, setExpandedIssues] = useState(new Set());
@@ -43,6 +43,59 @@ export default function AnalysisSection() {
 
   if (!analysis) return null;
 
+  // Theme-specific classes
+  const getThemeClasses = () => {
+    if (theme === 'dark') {
+      return {
+        title: 'text-white',
+        subtitle: 'text-darkBlue-300',
+        tabActive: 'text-darkBlue-400 border-b-2 border-darkBlue-400',
+        tabInactive: 'text-darkBlue-300 hover:text-darkBlue-200',
+        tabBorder: 'border-darkBlue-600',
+        card: 'bg-darkBg-700 border-darkBlue-600',
+        cardTitle: 'text-white',
+        cardSubtitle: 'text-darkBlue-300',
+        cardValue: 'text-white',
+        fileTreeHover: 'hover:bg-darkBg-600',
+        fileTreeText: 'text-white',
+        fileTreeSubtext: 'text-darkBlue-300',
+        issueCard: 'bg-darkBg-700 border-l-4',
+        issueHeader: 'hover:bg-darkBg-600',
+        issueContent: 'border-t border-darkBlue-600',
+        issueItem: 'bg-darkBg-600 border-darkBlue-600',
+        issueItemHover: 'hover:bg-darkBg-500',
+        issueItemContent: 'border-t border-darkBlue-600',
+        codeBlock: 'bg-darkBg-800 border-darkBlue-600',
+        expandButton: 'text-darkBlue-300 hover:text-darkBlue-200'
+      };
+    } else {
+      return {
+        title: 'text-bark-900',
+        subtitle: 'text-bark-600',
+        tabActive: 'text-forest-600 border-b-2 border-forest-600',
+        tabInactive: 'text-bark-500 hover:text-bark-700',
+        tabBorder: 'border-forest-200',
+        card: 'bg-forest-50 border-forest-200',
+        cardTitle: 'text-bark-600',
+        cardSubtitle: 'text-bark-600',
+        cardValue: 'text-bark-900',
+        fileTreeHover: 'hover:bg-forest-100',
+        fileTreeText: 'text-bark-900',
+        fileTreeSubtext: 'text-bark-600',
+        issueCard: 'bg-white border-l-4',
+        issueHeader: 'hover:bg-forest-50',
+        issueContent: 'border-t border-forest-200',
+        issueItem: 'bg-forest-50 border-forest-200',
+        issueItemHover: 'hover:bg-forest-100',
+        issueItemContent: 'border-t border-forest-200',
+        codeBlock: 'bg-bark-800 border-bark-600',
+        expandButton: 'text-forest-400 hover:text-forest-300'
+      };
+    }
+  };
+
+  const classes = getThemeClasses();
+
   const tabs = [
     { id: 'summary', label: 'Summary', icon: '📊' },
     { id: 'structure', label: 'File Structure', icon: '📁' },
@@ -51,7 +104,7 @@ export default function AnalysisSection() {
 
   const renderSummary = () => (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-forest-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -59,13 +112,13 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Total Files</p>
-              <p className="text-xl font-bold text-bark-900">{analysis.summary?.totalFiles || 0}</p>
+              <p className={`text-sm ${classes.cardTitle}`}>Total Files</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>{analysis.summary?.totalFiles || 0}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-moss-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,13 +127,13 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Directories</p>
-              <p className="text-xl font-bold text-bark-900">{analysis.summary?.totalDirectories || 0}</p>
+              <p className={`text-sm ${classes.cardTitle}`}>Directories</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>{analysis.summary?.totalDirectories || 0}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,13 +141,13 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Languages</p>
-              <p className="text-xl font-bold text-bark-900">{analysis.summary?.languages?.length || 0}</p>
+              <p className={`text-sm ${classes.cardTitle}`}>Languages</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>{analysis.summary?.languages?.length || 0}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -102,14 +155,14 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Issues</p>
-              <p className="text-xl font-bold text-bark-900">{analysis.summary?.suggestionsCount || 0}</p>
+              <p className={`text-sm ${classes.cardTitle}`}>Issues</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>{analysis.summary?.suggestionsCount || 0}</p>
             </div>
           </div>
         </div>
 
         {/* New Bug Detection Card */}
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -117,8 +170,8 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Bugs & Errors</p>
-              <p className="text-xl font-bold text-bark-900">
+              <p className={`text-sm ${classes.cardTitle}`}>Bugs & Errors</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>
                 {analysis.issues?.filter(issue => 
                   issue.severity === 'error' || 
                   issue.type === 'syntax_error' || 
@@ -132,7 +185,7 @@ export default function AnalysisSection() {
         </div>
 
         {/* New Warnings Card */}
-        <div className="bg-forest-50 rounded-lg p-4 border border-forest-200">
+        <div className={`${classes.card} rounded-lg p-4`}>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-yellow-600 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -140,8 +193,8 @@ export default function AnalysisSection() {
               </svg>
             </div>
             <div>
-              <p className="text-sm text-bark-600">Warnings</p>
-              <p className="text-xl font-bold text-bark-900">
+              <p className={`text-sm ${classes.cardTitle}`}>Warnings</p>
+              <p className={`text-xl font-bold ${classes.cardValue}`}>
                 {analysis.issues?.filter(issue => 
                   issue.severity === 'warning' || 
                   issue.type === 'missing_error_handling' ||
@@ -174,7 +227,7 @@ export default function AnalysisSection() {
     return (
       <div>
         <div 
-          className={`flex items-center gap-2 text-sm hover:bg-forest-100 rounded px-1 py-0.5 cursor-pointer ${item.type === 'directory' ? 'font-medium' : ''}`}
+          className={`flex items-center gap-2 text-sm ${classes.fileTreeHover} rounded px-1 py-0.5 cursor-pointer ${item.type === 'directory' ? 'font-medium' : ''}`}
           style={{ paddingLeft: `${indent}px` }}
           onClick={item.type === 'directory' ? toggleDirectory : (item.type === 'file' ? () => {
             console.log('File clicked:', item.path);
@@ -184,14 +237,14 @@ export default function AnalysisSection() {
             });
           } : undefined)}
         >
-          <span className="text-bark-600 w-4 text-center">
+          <span className={`${classes.fileTreeSubtext} w-4 text-center`}>
             {item.type === 'directory' ? (
               isExpanded ? '📂' : '📁'
             ) : '📄'}
           </span>
-          <span className="text-bark-900 font-mono">{item.name}</span>
+          <span className={`${classes.fileTreeText} font-mono`}>{item.name}</span>
           {item.type === 'file' && item.extension && (
-            <span className="text-bark-500 text-xs">({item.extension})</span>
+            <span className={`${classes.fileTreeSubtext} text-xs`}>({item.extension})</span>
           )}
         </div>
         
@@ -238,7 +291,7 @@ export default function AnalysisSection() {
     <div>
       {/* Header with Expand All button */}
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-medium text-bark-900">
+        <h3 className={`text-lg font-medium ${classes.title}`}>
           File Structure ({analysis.fileStructure?.length || 0} items)
         </h3>
         <button
@@ -249,13 +302,13 @@ export default function AnalysisSection() {
         </button>
       </div>
       
-      <div className="bg-forest-50 rounded-lg p-4 max-h-96 overflow-y-auto border border-forest-200">
+      <div className={`${classes.card} rounded-lg p-4 max-h-96 overflow-y-auto`}>
         <div className="space-y-1">
           {analysis.fileStructure?.map((item, index) => (
             <FileTreeItem key={index} item={item} />
           ))}
           {(!analysis.fileStructure || analysis.fileStructure.length === 0) && (
-            <p className="text-bark-600 text-sm italic">No files found</p>
+            <p className={`${classes.subtitle} text-sm italic`}>No files found</p>
           )}
         </div>
       </div>
@@ -402,12 +455,12 @@ export default function AnalysisSection() {
       <div>
         {/* Header with Expand All button */}
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-bark-900">
+          <h3 className={`text-lg font-medium ${classes.title}`}>
             Issues ({allIssues.length})
           </h3>
           <button
             onClick={toggleAllIssues}
-            className="text-sm text-forest-400 hover:text-forest-300 transition-colors flex items-center gap-1"
+            className={`text-sm ${classes.expandButton} transition-colors flex items-center gap-1`}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -422,7 +475,7 @@ export default function AnalysisSection() {
             const isSuggestion = issues[0] && issues[0].originalIndex >= (analysis.issues?.length || 0);
             
             return (
-              <div key={type} className={`bg-white rounded-lg border-l-4 ${isSuggestion ? 'border-moss-500' : 'border-red-500'} overflow-hidden shadow-sm`}>
+              <div key={type} className={`${classes.issueCard} rounded-lg ${isSuggestion ? 'border-moss-500' : 'border-red-500'} overflow-hidden shadow-sm`}>
                 {/* Category Header */}
                 <button
                   onClick={() => {
@@ -441,7 +494,7 @@ export default function AnalysisSection() {
                     }
                     setExpandedCategories(newExpandedCategories);
                   }}
-                  className="w-full p-4 text-left hover:bg-forest-50 transition-colors"
+                  className={`w-full p-4 text-left ${classes.issueHeader} transition-colors`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-start gap-3">
@@ -450,12 +503,12 @@ export default function AnalysisSection() {
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-bark-900">{getCategoryTitle(type)}</h4>
+                          <h4 className={`font-medium ${classes.title}`}>{getCategoryTitle(type)}</h4>
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-forest-100 text-forest-800">
                             {issues.length} {issues.length === 1 ? 'issue' : 'issues'}
                           </span>
                         </div>
-                        <p className="text-bark-600 text-sm">
+                        <p className={`${classes.subtitle} text-sm`}>
                           {issues.length} {issues.length === 1 ? 'instance' : 'instances'} found across {new Set(issues.map(issue => issue.file)).size} {new Set(issues.map(issue => issue.file)).size === 1 ? 'file' : 'files'}
                         </p>
                       </div>
@@ -463,7 +516,7 @@ export default function AnalysisSection() {
                     {/* Expand/Collapse Icon */}
                     <div className="ml-4 flex-shrink-0">
                       <svg 
-                        className={`w-5 h-5 text-bark-500 transition-transform duration-200 ${categoryExpanded ? 'rotate-180' : ''}`} 
+                        className={`w-5 h-5 ${classes.subtitle} transition-transform duration-200 ${categoryExpanded ? 'rotate-180' : ''}`} 
                         fill="none" 
                         stroke="currentColor" 
                         viewBox="0 0 24 24"
@@ -476,14 +529,14 @@ export default function AnalysisSection() {
                 
                 {/* Category Content */}
                 {categoryExpanded && (
-                  <div className="border-t border-forest-200">
+                  <div className={`border-t ${classes.issueContent}`}>
                     <div className="p-4 space-y-3">
                       {issues.map((issue) => {
                         const isExpanded = expandedIssues.has(issue.originalIndex);
                         const language = getLanguageFromFile(issue.file);
                         
                         return (
-                          <div key={issue.originalIndex} className="bg-forest-50 rounded-lg border border-forest-200 overflow-hidden">
+                          <div key={issue.originalIndex} className={`${classes.issueItem} rounded-lg overflow-hidden`}>
                             {/* Individual Issue Header */}
                             <button
                               onClick={() => {
@@ -495,7 +548,7 @@ export default function AnalysisSection() {
                                 }
                                 setExpandedIssues(newExpanded);
                               }}
-                              className="w-full p-3 text-left hover:bg-forest-100 transition-colors"
+                              className={`w-full p-3 text-left ${classes.issueItemHover} transition-colors`}
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex items-start gap-3">
@@ -520,7 +573,7 @@ export default function AnalysisSection() {
                                         {issue.severity || issue.priority || 'info'}
                                       </span>
                                     </div>
-                                    <p className="text-bark-600 text-sm overflow-hidden" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{issue.message || issue.description}</p>
+                                    <p className={`${classes.subtitle} text-sm overflow-hidden`} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{issue.message || issue.description}</p>
                                     {issue.file && (
                                       <p className="text-forest-600 text-xs mt-1 font-mono">{issue.file}</p>
                                     )}
@@ -529,7 +582,7 @@ export default function AnalysisSection() {
                                 {/* Expand/Collapse Icon */}
                                 <div className="ml-4 flex-shrink-0">
                                   <svg 
-                                    className={`w-4 h-4 text-bark-500 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
+                                    className={`w-4 h-4 ${classes.subtitle} transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
                                     fill="none" 
                                     stroke="currentColor" 
                                     viewBox="0 0 24 24"
@@ -542,46 +595,46 @@ export default function AnalysisSection() {
                             
                             {/* Individual Issue Content */}
                             {isExpanded && (
-                              <div className="px-3 pb-3 border-t border-forest-200">
+                              <div className={`px-3 pb-3 border-t ${classes.issueItemContent}`}>
                                 <div className="pt-3">
-                                  <h5 className="font-medium text-bark-900 mb-2">Problem</h5>
-                                  <p className="text-bark-600 text-sm leading-relaxed mb-4">{issue.message || issue.description}</p>
+                                  <h5 className={`font-medium ${classes.title} mb-2`}>Problem</h5>
+                                  <p className={`${classes.subtitle} text-sm leading-relaxed mb-4`}>{issue.message || issue.description}</p>
                                   
                                   {issue.file && (
                                     <div className="mb-3">
-                                      <h5 className="font-medium text-bark-900 mb-1">File</h5>
+                                      <h5 className={`font-medium ${classes.title} mb-1`}>File</h5>
                                       <p className="text-forest-600 text-sm font-mono bg-forest-100 px-2 py-1 rounded">{issue.file}</p>
                                     </div>
                                   )}
                                   
                                   {issue.line && (
                                     <div className="mb-3">
-                                      <h5 className="font-medium text-bark-900 mb-1">Line</h5>
-                                      <p className="text-bark-600 text-sm">{issue.line}</p>
+                                      <h5 className={`font-medium ${classes.title} mb-1`}>Line</h5>
+                                      <p className={`${classes.subtitle} text-sm`}>{issue.line}</p>
                                     </div>
                                   )}
                                   
                                   {(issue.impact || issue.severity || issue.priority) && (
                                     <div className="mb-3">
-                                      <h5 className="font-medium text-bark-900 mb-1">Impact</h5>
-                                      <p className="text-bark-600 text-sm">{issue.impact || `${issue.severity || issue.priority} priority issue`}</p>
+                                      <h5 className={`font-medium ${classes.title} mb-1`}>Impact</h5>
+                                      <p className={`${classes.subtitle} text-sm`}>{issue.impact || `${issue.severity || issue.priority} priority issue`}</p>
                                     </div>
                                   )}
                                   
                                   {issue.recommendedFix && (
-                                    <div className="mt-4 p-3 bg-white rounded-lg border border-forest-200">
-                                      <h5 className="font-medium text-bark-900 mb-3 flex items-center gap-2">
+                                    <div className={`mt-4 p-3 ${classes.card} rounded-lg`}>
+                                      <h5 className={`font-medium ${classes.title} mb-3 flex items-center gap-2`}>
                                         <svg className="w-4 h-4 text-moss-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         Recommended Fix
                                       </h5>
-                                      <p className="text-bark-600 text-sm mb-4">{issue.recommendedFix.description}</p>
+                                      <p className={`${classes.subtitle} text-sm mb-4`}>{issue.recommendedFix.description}</p>
                                       
                                       {issue.recommendedFix.codeExample && (
                                         <div className="mb-4">
-                                          <h6 className="font-medium text-bark-900 mb-2">Code Example</h6>
-                                          <pre className="bg-bark-800 border border-bark-600 rounded-lg p-3 overflow-x-auto my-3 text-sm">
+                                          <h6 className={`font-medium ${classes.title} mb-2`}>Code Example</h6>
+                                          <pre className={`${classes.codeBlock} rounded-lg p-3 overflow-x-auto my-3 text-sm`}>
                                             <code 
                                               className={`language-${language}`}
                                               dangerouslySetInnerHTML={{ __html: highlightCode(issue.recommendedFix.codeExample, language) }}
@@ -592,8 +645,8 @@ export default function AnalysisSection() {
                                       
                                       {issue.recommendedFix.implementation && (
                                         <div>
-                                          <h6 className="font-medium text-bark-900 mb-2">Implementation Steps</h6>
-                                          <p className="text-bark-600 text-sm">{issue.recommendedFix.implementation}</p>
+                                          <h6 className={`font-medium ${classes.title} mb-2`}>Implementation Steps</h6>
+                                          <p className={`${classes.subtitle} text-sm`}>{issue.recommendedFix.implementation}</p>
                                         </div>
                                       )}
                                     </div>
@@ -634,21 +687,21 @@ export default function AnalysisSection() {
     <div className="mb-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-bark-900 mb-2">Code Analysis</h2>
-          <p className="text-bark-600">Detailed analysis of your codebase</p>
+          <h2 className={`text-2xl font-bold mb-2 ${classes.title}`}>Code Analysis</h2>
+          <p className={classes.subtitle}>Detailed analysis of your codebase</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-forest-200 mb-6">
+      <div className={`flex border-b ${classes.tabBorder} mb-6`}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 font-medium transition-colors ${
               activeTab === tab.id
-                ? 'text-forest-600 border-b-2 border-forest-600'
-                : 'text-bark-500 hover:text-bark-700'
+                ? classes.tabActive
+                : classes.tabInactive
             }`}
           >
             <span className="mr-2">{tab.icon}</span>

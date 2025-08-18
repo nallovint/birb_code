@@ -12,6 +12,7 @@ const initialState = {
   socket: null,
   password: null,
   analysisProgress: null,
+  theme: localStorage.getItem('birbTheme') || 'light',
 };
 
 // Action types
@@ -26,7 +27,8 @@ const ACTIONS = {
   SET_SOCKET: 'SET_SOCKET',
   SET_PASSWORD: 'SET_PASSWORD',
   SET_ANALYSIS_PROGRESS: 'SET_ANALYSIS_PROGRESS',
-  CLEAR_SESSION: 'CLEAR_SESSION'
+  CLEAR_SESSION: 'CLEAR_SESSION',
+  SET_THEME: 'SET_THEME'
 };
 
 // Reducer
@@ -74,6 +76,9 @@ function appReducer(state, action) {
         analysisProgress: null,
       };
     
+    case ACTIONS.SET_THEME:
+      return { ...state, theme: action.payload };
+    
     default:
       return state;
   }
@@ -86,10 +91,18 @@ const AppContext = createContext();
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
-  // Load projects on mount
+  // Load projects and theme on mount
   useEffect(() => {
     const projects = storage.getProjectsList();
     dispatch({ type: ACTIONS.SET_PROJECTS, payload: projects });
+    
+    // Initialize theme
+    const savedTheme = localStorage.getItem('birbTheme') || 'light';
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   }, []);
 
   // Actions
@@ -125,6 +138,8 @@ export function AppProvider({ children }) {
     setPassword: (password) => dispatch({ type: ACTIONS.SET_PASSWORD, payload: password }),
     
     setAnalysisProgress: (progress) => dispatch({ type: ACTIONS.SET_ANALYSIS_PROGRESS, payload: progress }),
+    
+    setTheme: (theme) => dispatch({ type: ACTIONS.SET_THEME, payload: theme }),
     
     clearSession: () => {
       // Clear project summary caches when clearing session

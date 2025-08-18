@@ -10,31 +10,55 @@
   body {
     @apply bg-forest-50 text-bark-900;
   }
+  
+  .dark body {
+    @apply bg-darkBg-900 text-white;
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-dark-900;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
   }
   
   .btn-primary {
-    @apply bg-forest-600 text-white hover:bg-forest-700 focus:ring-forest-500;
+    @apply bg-forest-600 text-white hover:bg-forest-700 focus:ring-forest-500 focus:ring-offset-white;
+  }
+  
+  .dark .btn-primary {
+    @apply bg-darkBlue-600 text-white hover:bg-darkBlue-700 focus:ring-darkBlue-500 focus:ring-offset-darkBg-900;
   }
   
   .btn-secondary {
-    @apply bg-forest-100 text-bark-700 border border-forest-300 hover:bg-forest-200 hover:text-bark-800 focus:ring-forest-500;
+    @apply bg-forest-100 text-bark-700 border border-forest-300 hover:bg-forest-200 hover:text-bark-800 focus:ring-forest-500 focus:ring-offset-white;
+  }
+  
+  .dark .btn-secondary {
+    @apply bg-darkBg-700 text-darkBlue-200 border border-darkBlue-600 hover:bg-darkBg-600 hover:text-darkBlue-100 focus:ring-darkBlue-500 focus:ring-offset-darkBg-900;
   }
   
   .btn-danger {
-    @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+    @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 focus:ring-offset-white;
+  }
+  
+  .dark .btn-danger {
+    @apply focus:ring-offset-darkBg-900;
   }
   
   .input {
     @apply w-full px-3 py-2 bg-white border border-forest-300 rounded-lg text-bark-900 placeholder-bark-500 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:border-transparent;
   }
   
+  .dark .input {
+    @apply bg-darkBg-700 border-darkBlue-600 text-white placeholder-darkBlue-400 focus:ring-darkBlue-500 focus:border-transparent;
+  }
+  
   .card {
     @apply bg-white border border-forest-200 rounded-xl p-6 shadow-lg;
+  }
+  
+  .dark .card {
+    @apply bg-darkBg-800 border-darkBlue-600;
   }
   
   .modal-overlay {
@@ -43,6 +67,10 @@
   
   .modal-content {
     @apply bg-white border border-forest-200 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto;
+  }
+  
+  .dark .modal-content {
+    @apply bg-darkBg-800 border-darkBlue-600;
   }
 }
 
