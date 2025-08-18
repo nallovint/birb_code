@@ -1,39 +1,58 @@
 # Birb Code Chat 🐦
 
-A powerful Node.js application that analyzes code structure and provides an AI-powered chat interface for code review, suggestions, and improvements using Groq's LLM.
+**An AI-powered code analysis and chat application that helps developers understand and improve their codebases through intelligent conversation with Birb, your friendly coding companion!**
 
-## Features
+## ✨ Features
 
-### 🔍 **Code Analysis**
-- **Local Code Upload**: Upload ZIP files of your codebase for analysis
-- **GitHub Integration**: Connect to GitHub repositories using personal access tokens
-- **Multi-language Support**: Analyzes JavaScript, TypeScript, Python, Java, C++, and many more
-- **Smart Pattern Detection**: Identifies issues, suggestions, and code patterns
-- **Dependency Analysis**: Extracts and analyzes package.json, requirements.txt, and other config files
+### 🤖 **AI-Powered Chat with Personality**
+- **Dual Chat Modes**:
+  - **Learn Mode**: Get conceptual guidance and learning suggestions (no code blocks)
+  - **Fix Mode**: Receive concrete code fixes and improvements with syntax-highlighted examples
+- **Friendly Birb Personality**: Meet your enthusiastic AI coding companion who loves JavaScript, TypeScript, HTML, and CSS (with playful jokes about other languages!)
+- **Real-time Communication**: WebSocket-powered chat interface for instant responses
 
-### 🤖 **AI-Powered Chat**
-- **Real-time Chat**: Interactive chat interface with Groq's LLM
-- **Code Review**: Get detailed analysis of potential issues and bugs
-- **Performance Suggestions**: Receive optimization recommendations
-- **Security Analysis**: Identify security vulnerabilities
-- **Best Practices**: Language-specific best practice recommendations
-- **Refactoring Help**: Suggestions for code improvements and architecture
+### 🔍 **Comprehensive Code Analysis**
+- **Smart Pattern Detection**: Identifies issues, suggestions, and code patterns with recommended fixes
+- **Project Summary**: AI-generated overview with functionality breakdown and architecture insights
+- **Multi-language Support**: Analyzes JavaScript, TypeScript, Python, Java, C++, Go, and many more
+- **Syntax Highlighting**: Prism.js integration for beautiful code blocks in multiple languages
 
-### 🎨 **Modern Web UI**
-- **Dark Theme**: Beautiful dark mode interface
-- **Responsive Design**: Works on desktop, tablet, and mobile
-- **Real-time Updates**: Socket.IO for instant chat responses
-- **Drag & Drop**: Easy file upload with drag and drop support
-- **Session Management**: Persistent sessions with automatic cleanup
-- **Encrypted Credentials**: Secure local storage of GitHub tokens with password protection
+### 📁 **Multiple Input Sources**
+- **Local ZIP Upload**: Drag and drop your codebase for instant analysis
+- **GitHub OAuth Integration**: Connect your GitHub account to browse and analyze repositories
+- **Direct Repository Analysis**: Analyze any public repository with URL input
+- **Secure Credential Storage**: Client-side encrypted storage for GitHub tokens and project data
 
-## Prerequisites
+### 🎨 **Beautiful Forest Theme**
+- **Pastel Forest Design**: Modern, calming forest green color scheme
+- **Bird-themed UI Elements**: Custom icons and design elements throughout
+- **Responsive Design**: Works perfectly on desktop, tablet, and mobile
+- **Accordion-style Issues**: Expandable problem/fix displays with clear formatting
 
+### 🔒 **Security & Privacy**
+- **Client-side Encryption**: AES-256-GCM encryption for stored credentials
+- **Password Protection**: PBKDF2 key derivation for secure credential access
+- **Local Storage**: All sensitive data stays on your device
+- **Session Management**: Automatic cleanup of temporary files and sessions
+
+## 🛠️ Tech Stack
+
+- **Backend**: Node.js, Express.js, Socket.IO
+- **Frontend**: React, Tailwind CSS, Vite
+- **AI**: Groq LLM API (Llama3-8b-8192)
+- **GitHub Integration**: OAuth 2.0, Octokit
+- **Security**: Web Crypto API, PBKDF2, AES-256-GCM
+- **Code Analysis**: Custom pattern recognition, Prism.js syntax highlighting
+- **Build Tools**: Vite, Concurrently, Cross-env
+
+## 🚀 Quick Start
+
+### Prerequisites
 - **Node.js** (v16 or higher)
 - **Git** (for GitHub repository cloning)
 - **Groq API Key** (get one from [Groq Console](https://console.groq.com/))
 
-## Installation
+### Installation
 
 1. **Clone the repository**
    ```bash
@@ -48,125 +67,86 @@ A powerful Node.js application that analyzes code structure and provides an AI-p
 
 3. **Set up environment variables**
    ```bash
-   cp env.example .env
+   cp .env.example .env
    ```
    
    Edit `.env` and add your Groq API key:
    ```env
    GROQ_API_KEY=gsk_your_actual_api_key_here
-   PORT=3000
+   PORT=3001
    ```
 
-4. **Start the application**
+4. **Start the development servers**
    ```bash
-   npm start
+   npm run dev:full
    ```
    
-   For development with auto-restart:
-   ```bash
-   npm run dev
-   ```
+   This starts both the backend server (port 3001) and frontend dev server (port 5173)
 
 5. **Open your browser**
-   Navigate to `http://localhost:3000`
+   Navigate to `http://localhost:5173`
 
-## Usage
+## 📖 Usage Guide
 
-### Local Code Analysis
+### Getting Started
 
-1. **Prepare your code**: Zip your entire code folder
-2. **Upload**: Drag and drop the ZIP file or click to browse
-3. **Wait for analysis**: The system will analyze your code structure
-4. **Start chatting**: Ask questions about your code, request fixes, or get suggestions
+1. **Welcome Screen**: Choose between loading a saved project or starting a new analysis
+2. **Upload Options**: 
+   - **Local Upload**: Drag and drop a ZIP file of your codebase
+   - **GitHub Connect**: Use OAuth to browse and select repositories
+   - **Direct URL**: Enter a GitHub repository URL directly
 
-### GitHub Repository Analysis
+### Chat with Birb
 
-1. **Get a GitHub Token**:
-   - Go to [GitHub Settings > Tokens](https://github.com/settings/tokens)
-   - Click "Generate new token (classic)"
-   - Give it a name like "Birb Code Chat"
-   - Select scopes: `repo` and `read:user`
-   - Copy the generated token
+Once your code is analyzed, you can interact with Birb in two modes:
 
-2. **Analyze repository**:
-   - Switch to the "GitHub Repository" tab
-   - Enter the repository URL (e.g., `https://github.com/username/repo`)
-   - Paste your GitHub token
-   - Choose whether to save credentials securely (optional)
-   - Click "Analyze Repository"
+#### 🎓 **Learn Mode** (Lightbulb Icon)
+- Get conceptual guidance and learning suggestions
+- No code blocks - pure educational content
+- Perfect for understanding programming concepts
+- Example: "What design patterns could I use here?"
 
-### Chat with AI
+#### 🔧 **Fix Mode** (Paper Plane Icon)
+- Receive concrete code fixes and improvements
+- Syntax-highlighted code examples
+- Before/after code comparisons
+- Perfect for immediate code improvements
+- Example: "How can I fix this error handling?"
 
-Once your code is analyzed, you can:
+### Project Analysis Features
 
-- **Ask specific questions**: "What are the main issues in my code?"
-- **Request improvements**: "How can I improve the performance?"
-- **Get refactoring suggestions**: "Suggest some refactoring improvements"
-- **Security analysis**: "Are there any security vulnerabilities?"
-- **Best practices**: "What are the best practices for this code?"
+- **Summary Cards**: Overview of files, languages, complexity, and issues
+- **File Structure**: Hierarchical view of your codebase organization
+- **Issues & Fixes**: Expandable accordion with problems and recommended solutions
+- **Project Summary**: AI-generated breakdown of functionality and architecture
+- **Quick Suggestions**: Click to auto-fill chat with common questions
 
-### Managing GitHub Credentials
+### Managing Projects
 
-The app can securely store your GitHub credentials locally:
+- **Save Projects**: Encrypt and save project data locally with password protection
+- **Load Projects**: Quickly access previously analyzed codebases
+- **Project History**: Browse and manage your saved projects
+- **Secure Storage**: All project data is encrypted and stored locally
 
-- **Save Credentials**: When analyzing a repository, choose to save credentials with a password
-- **Auto-load**: Credentials are automatically loaded when you return to the app
-- **Settings Management**: Use the Settings modal to view, load, or clear stored credentials
-- **Security**: All credentials are encrypted with AES-256 and your chosen password
-
-## API Endpoints
-
-### POST `/api/analyze-local`
-Upload and analyze local code ZIP file.
-
-**Request**: `multipart/form-data`
-- `codeZip`: ZIP file containing code
-
-**Response**:
-```json
-{
-  "sessionId": "1234567890",
-  "analysis": { /* analysis results */ },
-  "message": "Code analyzed successfully"
-}
-```
-
-### POST `/api/analyze-github`
-Analyze GitHub repository.
-
-**Request**:
-```json
-{
-  "repoUrl": "https://github.com/username/repo",
-  "githubToken": "ghp_xxxxxxxxxxxxxxxxxxxx"
-}
-```
-
-### POST `/api/chat`
-Chat with AI about analyzed code.
-
-**Request**:
-```json
-{
-  "sessionId": "1234567890",
-  "message": "What are the main issues in my code?",
-  "context": "Additional context (optional)"
-}
-```
-
-### GET `/api/session/:sessionId`
-Get session information.
-
-## Configuration
+## 🔧 Configuration
 
 ### Environment Variables
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GROQ_API_KEY` | Your Groq API key | Yes |
-| `PORT` | Server port (default: 3000) | No |
-| `GITHUB_CLIENT_ID` | GitHub OAuth client ID | No |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret | No |
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `GROQ_API_KEY` | Your Groq API key | Yes | - |
+| `PORT` | Backend server port | No | 3001 |
+| `GITHUB_CLIENT_ID` | GitHub OAuth client ID | No | - |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret | No | - |
+
+### GitHub OAuth Setup (Optional)
+
+For GitHub repository browsing:
+
+1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
+2. Create a new OAuth App
+3. Set Authorization callback URL to `http://localhost:3001/api/auth/github/callback`
+4. Add Client ID and Secret to your `.env` file
 
 ### Supported File Types
 
@@ -175,94 +155,123 @@ The application analyzes these file types:
 - **Python**: `.py`
 - **Java**: `.java`
 - **C/C++**: `.c`, `.cpp`
-- **C#**: `.cs`
-- **PHP**: `.php`
-- **Ruby**: `.rb`
 - **Go**: `.go`
 - **Rust**: `.rs`
-- **Swift**: `.swift`
-- **Kotlin**: `.kt`
+- **PHP**: `.php`
+- **Ruby**: `.rb`
 - **HTML/CSS**: `.html`, `.css`, `.scss`, `.sass`
 - **Vue/Svelte**: `.vue`, `.svelte`
 - **Configuration**: `.json`, `.yaml`, `.yml`, `.toml`
 - **Documentation**: `.md`, `.txt`
 - **Shell scripts**: `.sh`, `.bash`, `.zsh`
 
-## Architecture
+## 🏗️ Project Structure
 
 ```
 birb_code_chat/
-├── server.js              # Main server file
-├── package.json           # Dependencies and scripts
+├── server.js                    # Main backend server
+├── package.json                 # Dependencies and scripts
+├── vite.config.js              # Vite configuration
+├── tailwind.config.js          # Tailwind CSS configuration
 ├── utils/
-│   ├── codeAnalyzer.js    # Code analysis logic
-│   ├── groqClient.js      # Groq API integration
-│   └── githubService.js   # GitHub API integration
-├── public/
-│   ├── index.html         # Main web interface
-│   ├── styles.css         # Styling
-│   └── app.js            # Frontend JavaScript
-├── sessions/              # Temporary session storage
-├── uploads/               # Temporary file uploads
-└── README.md             # This file
+│   ├── codeAnalyzer.js         # Code analysis logic
+│   ├── groqClient.js           # Groq LLM integration
+│   ├── githubService.js        # GitHub API integration
+│   └── githubOAuth.js          # GitHub OAuth handling
+├── src/                        # React frontend
+│   ├── main.jsx               # React entry point
+│   ├── App.jsx                # Main application component
+│   ├── index.css              # Global styles
+│   ├── contexts/
+│   │   └── AppContext.jsx     # React context for state management
+│   ├── components/
+│   │   ├── Header.jsx         # Application header
+│   │   ├── UploadSection.jsx  # File upload and GitHub integration
+│   │   ├── AnalysisSection.jsx # Code analysis display
+│   │   ├── ChatSection.jsx    # AI chat interface
+│   │   ├── ProjectSelector.jsx # Saved project management
+│   │   ├── GitHubBrowser.jsx  # GitHub repository browser
+│   │   └── LoadingModal.jsx   # Loading and progress indicators
+│   └── utils/
+│       └── crypto.js          # Client-side encryption utilities
+├── sessions/                   # Temporary session storage
+├── uploads/                    # Temporary file uploads
+└── README.md                  # This file
 ```
 
-## Security Considerations
+## 🔒 Security Features
 
-- **GitHub Tokens**: Tokens can be optionally stored locally with AES-256 encryption and password protection
-- **Encryption**: Uses Web Crypto API with PBKDF2 key derivation (100,000 iterations)
-- **Local Storage**: All encrypted data is stored in browser localStorage, never sent to server
-- **File Uploads**: Uploaded files are automatically cleaned up after 24 hours
-- **API Keys**: Store your Groq API key securely in environment variables
-- **Session Management**: Sessions are automatically cleaned up after 24 hours
+- **Client-side Encryption**: All sensitive data encrypted with AES-256-GCM
+- **Password Protection**: PBKDF2 key derivation (100,000 iterations)
+- **Local Storage**: Encrypted data stored in browser localStorage
+- **No Server Storage**: Sensitive data never sent to or stored on server
+- **Automatic Cleanup**: Temporary files and sessions cleaned up after 24 hours
+- **GitHub OAuth**: Secure OAuth 2.0 flow for repository access
 
-## Troubleshooting
+## 🐛 Troubleshooting
 
 ### Common Issues
 
-1. **"Failed to analyze code"**
+1. **"AI is thinking..." with no response**
+   - Check your Groq API key is valid and has credits
+   - Verify your internet connection
+   - Check browser console for errors
+
+2. **"Failed to analyze code"**
    - Ensure your ZIP file contains valid code files
    - Check that the file size is under 50MB
    - Verify your Groq API key is valid
 
-2. **"Failed to clone repository"**
-   - Verify your GitHub token has the correct permissions
-   - Check that the repository URL is correct
-   - Ensure the repository is accessible with your token
+3. **"Cannot connect to server"**
+   - Ensure both backend (port 3001) and frontend (port 5173) are running
+   - Check that no other applications are using these ports
+   - Try running `npm run dev:full` to start both servers
 
-3. **"No response from LLM"**
-   - Check your Groq API key is valid and has credits
-   - Verify your internet connection
-   - Try again in a few moments
+4. **GitHub OAuth issues**
+   - Verify your OAuth app callback URL matches the server port
+   - Check that Client ID and Secret are correctly set in `.env`
+   - Ensure the repository is accessible with your account
 
-### Debug Mode
+### Development Commands
 
-Run with debug logging:
 ```bash
-DEBUG=* npm start
+# Start both frontend and backend in development mode
+npm run dev:full
+
+# Start only the backend server
+npm run server
+
+# Start only the frontend dev server
+npm run dev
+
+# Build for production
+npm run build
+
+# Preview production build
+npm run preview
 ```
 
-## Contributing
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## License
+## 📄 License
 
-MIT License - see LICENSE file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Support
+## 🆘 Support
 
 If you encounter any issues or have questions:
 
 1. Check the troubleshooting section above
 2. Review the help guide in the application
-3. Open an issue on GitHub
+3. Open an issue on GitHub with detailed information
 
-## Roadmap
+## 🗺️ Roadmap
 
 - [ ] Support for more programming languages
 - [ ] Advanced code metrics and complexity analysis
@@ -271,3 +280,9 @@ If you encounter any issues or have questions:
 - [ ] Code diff analysis
 - [ ] Automated fix suggestions
 - [ ] Integration with CI/CD pipelines
+- [ ] Custom theme options
+- [ ] Export analysis reports
+
+---
+
+**Made with ❤️ by developers who love to code and chat with Birb! 🐦✨**
