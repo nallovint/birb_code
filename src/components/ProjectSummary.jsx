@@ -188,6 +188,76 @@ export default function ProjectSummary() {
                 </div>
               )}
 
+              {/* Function Analysis */}
+              {summary.functionAnalysis && (
+                <div>
+                  <h4 className="font-medium text-bark-900 mb-2">Function Analysis</h4>
+                  <div className="space-y-3">
+                    {/* Function Statistics */}
+                    <div className="bg-forest-50 rounded-lg p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-bark-900">Function Statistics</span>
+                        <span className="text-xs text-forest-600 bg-forest-100 px-2 py-1 rounded">
+                          {summary.functionAnalysis.totalFunctions} total functions
+                        </span>
+                      </div>
+                      <div className="text-bark-600 text-sm">
+                        <ReactMarkdown>{summary.functionAnalysis.interconnectivity}</ReactMarkdown>
+                      </div>
+                    </div>
+
+                    {/* Key Functions */}
+                    {summary.functionAnalysis.keyFunctions && summary.functionAnalysis.keyFunctions.length > 0 && (
+                      <div>
+                        <h5 className="font-medium text-bark-900 text-sm mb-2">Key Functions</h5>
+                        <div className="space-y-2">
+                          {summary.functionAnalysis.keyFunctions.map((func, index) => (
+                            <div key={index} className="bg-forest-50 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-1">
+                                <h6 className="font-medium text-bark-900 text-sm">{func.name}</h6>
+                                <span className={`text-xs px-2 py-1 rounded ${
+                                  func.complexity === 'high' ? 'bg-red-100 text-red-800' :
+                                  func.complexity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-green-100 text-green-800'
+                                }`}>
+                                  {func.complexity || 'low'} complexity
+                                </span>
+                              </div>
+                              <div className="text-bark-600 text-sm mb-2">
+                                <ReactMarkdown>{func.purpose}</ReactMarkdown>
+                              </div>
+                              <div className="flex items-center gap-4 text-xs text-forest-600">
+                                <span className="font-mono">{func.file}</span>
+                                {func.dependencies && func.dependencies.length > 0 && (
+                                  <span>Dependencies: {func.dependencies.join(', ')}</span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Most Complex Files */}
+                    {summary.functionAnalysis.mostComplexFiles && summary.functionAnalysis.mostComplexFiles.length > 0 && (
+                      <div>
+                        <h5 className="font-medium text-bark-900 text-sm mb-2">Most Complex Files</h5>
+                        <div className="flex flex-wrap gap-2">
+                          {summary.functionAnalysis.mostComplexFiles.map((file, index) => (
+                            <span
+                              key={index}
+                              className="inline-block bg-forest-100 text-forest-800 text-xs px-2 py-1 rounded font-mono"
+                            >
+                              {file}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
                              {/* Architecture & Structure */}
                {summary.architecture && (
                  <div>

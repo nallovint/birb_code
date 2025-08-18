@@ -39,7 +39,7 @@ export default function UploadSection() {
           socket.emit('join-session', data.sessionId);
         }
         
-        setSession(data.sessionId);
+        setSession({ sessionId: data.sessionId });
         setAnalysis(data.analysis);
 
         // Ask if user wants to save project
@@ -111,7 +111,7 @@ export default function UploadSection() {
           socket.emit('join-session', data.sessionId);
         }
         
-        setSession(data.sessionId);
+        setSession({ sessionId: data.sessionId });
         setAnalysis(data.analysis);
 
         // Ask if user wants to save project

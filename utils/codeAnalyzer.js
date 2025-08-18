@@ -1,6 +1,5 @@
 const fs = require('fs-extra');
 const path = require('path');
-const { analyzeWithAST } = require('./astAnalyzer');
 
 // File extensions to analyze
 const CODE_EXTENSIONS = [
@@ -35,15 +34,16 @@ const IGNORE_FILES = [
  */
 async function analyzeCodeStructure(rootPath, progressCallback = null) {
   try {
-    const analysis = {
-      summary: {},
-      fileStructure: [],
-      languages: new Set(),
-      dependencies: {},
-      keyFiles: [],
-      issues: [],
-      suggestions: []
-    };
+      const analysis = {
+    summary: {},
+    fileStructure: [],
+    languages: new Set(),
+    dependencies: {},
+    keyFiles: [],
+    issues: [],
+    suggestions: [],
+    fileContents: {} // Store file contents for function extraction
+  };
 
     // Stage 1: Get file structure
     if (progressCallback) {
@@ -216,6 +216,16 @@ async function analyzeFiles(rootPath, analysis, progressCallback = null) {
   console.log(`  - Files with errors: ${errorCount}`);
   console.log(`  - Issues found: ${analysis.issues.length}`);
   console.log(`  - Suggestions found: ${analysis.suggestions.length}`);
+  
+  // Debug: Show some example issues
+  if (analysis.issues.length > 0) {
+    console.log(`  - Example issues:`, analysis.issues.slice(0, 3).map(issue => ({
+      type: issue.type,
+      severity: issue.severity,
+      message: issue.message?.substring(0, 50) + '...',
+      file: issue.file
+    })));
+  }
 }
 
 /**
@@ -272,6 +282,9 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   const content = await fs.readFile(filePath, 'utf8');
   const language = getLanguageFromExtension(extension);
   
+  // Store file content for function extraction
+  analysis.fileContents[relativePath] = content;
+  
   analysis.languages.add(language);
   
   // Detect key files
@@ -286,20 +299,9 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   // Analyze content patterns
   const patterns = analyzeCodePatterns(content, language);
   
-  // Analyze with AST for deeper bug detection
-  const astIssues = await analyzeWithAST(filePath, content, language, progressCallback);
-  
   if (patterns.issues.length > 0) {
     console.log(`  ✅ Found ${patterns.issues.length} issues in ${relativePath}`);
     analysis.issues.push(...patterns.issues.map(issue => ({
-      ...issue,
-      file: relativePath
-    })));
-  }
-  
-  if (astIssues.length > 0) {
-    console.log(`  🔍 Found ${astIssues.length} AST-detected issues in ${relativePath}`);
-    analysis.issues.push(...astIssues.map(issue => ({
       ...issue,
       file: relativePath
     })));
@@ -313,8 +315,10 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
     })));
   }
   
-  if (patterns.issues.length === 0 && patterns.suggestions.length === 0 && astIssues.length === 0) {
+  if (patterns.issues.length === 0 && patterns.suggestions.length === 0) {
     console.log(`  ⚪ No issues/suggestions found in ${relativePath}`);
+  } else {
+    console.log(`  📊 Summary for ${relativePath}: ${patterns.issues.length} issues, ${patterns.suggestions.length} suggestions`);
   }
 }
 

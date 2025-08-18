@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import FileAnalysisModal from './FileAnalysisModal';
 import Prism from 'prismjs';
 import 'prismjs/themes/prism-tomorrow.css';
 import 'prismjs/components/prism-javascript';
@@ -12,11 +13,16 @@ import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-go';
 
 export default function AnalysisSection() {
-  const { analysis } = useApp();
+  const { analysis, currentSession } = useApp();
+  const sessionId = currentSession?.sessionId;
   const [activeTab, setActiveTab] = useState('summary');
   const [expandedIssues, setExpandedIssues] = useState(new Set());
   const [expandedCategories, setExpandedCategories] = useState(new Set());
   const [expandedDirectories, setExpandedDirectories] = useState(new Set());
+  const [fileAnalysisModal, setFileAnalysisModal] = useState({
+    isOpen: false,
+    filePath: null
+  });
 
   const toggleAllIssues = () => {
     const allIssues = [...(analysis.issues || []), ...(analysis.suggestions || [])];
@@ -170,7 +176,13 @@ export default function AnalysisSection() {
         <div 
           className={`flex items-center gap-2 text-sm hover:bg-forest-100 rounded px-1 py-0.5 cursor-pointer ${item.type === 'directory' ? 'font-medium' : ''}`}
           style={{ paddingLeft: `${indent}px` }}
-          onClick={item.type === 'directory' ? toggleDirectory : undefined}
+          onClick={item.type === 'directory' ? toggleDirectory : (item.type === 'file' ? () => {
+            console.log('File clicked:', item.path);
+            setFileAnalysisModal({
+              isOpen: true,
+              filePath: item.path
+            });
+          } : undefined)}
         >
           <span className="text-bark-600 w-4 text-center">
             {item.type === 'directory' ? (
@@ -220,7 +232,9 @@ export default function AnalysisSection() {
     }
   };
 
-  const renderFileStructure = () => (
+  const renderFileStructure = () => {
+    console.log('Rendering file structure:', analysis?.fileStructure);
+    return (
     <div>
       {/* Header with Expand All button */}
       <div className="flex items-center justify-between mb-4">
@@ -246,7 +260,8 @@ export default function AnalysisSection() {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   // Group issues by type (moved outside renderIssues for access by toggleAllIssues)
   const allIssues = [...(analysis.issues || []), ...(analysis.suggestions || [])];
@@ -595,10 +610,10 @@ export default function AnalysisSection() {
               </div>
             );
           })}
-        </div>
-      </div>
-    );
-  };
+              </div>
+    </div>
+  );
+};
 
 
 
@@ -646,6 +661,14 @@ export default function AnalysisSection() {
       <div className="animate-fade-in w-full">
         {renderContent()}
       </div>
+      
+      {/* File Analysis Modal */}
+      <FileAnalysisModal
+        isOpen={fileAnalysisModal.isOpen}
+        onClose={() => setFileAnalysisModal({ isOpen: false, filePath: null })}
+        filePath={fileAnalysisModal.filePath}
+        sessionId={sessionId}
+      />
     </div>
   );
 }
