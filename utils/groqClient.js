@@ -347,6 +347,34 @@ function findOriginalCode(filePath, analysis) {
 async function generateProjectSummary(analysis) {
   console.log('🔍 generateProjectSummary called');
   try {
+    // Extract functions and build interconnectivity map
+    console.log('🔍 Extracting functions from code files...');
+    const functionIndex = extractFunctionsFromCode(analysis);
+    console.log(`🔍 Found ${functionIndex.summary.totalFunctions} functions across ${Object.keys(functionIndex.summary.languages).length} languages`);
+    
+    // Create function summary for LLM
+    const functionSummary = {
+      totalFunctions: functionIndex.summary.totalFunctions,
+      languages: functionIndex.summary.languages,
+      mostComplexFiles: functionIndex.summary.mostComplexFiles,
+      keyFunctions: functionIndex.functions.slice(0, 20).map(func => ({
+        name: func.name,
+        file: func.file,
+        language: func.language,
+        calls: func.calls.length,
+        calledBy: functionIndex.interconnectivity[func.name]?.calledBy?.length || 0,
+        context: func.context
+      })),
+      interconnectivity: Object.entries(functionIndex.interconnectivity)
+        .filter(([, info]) => info.calls.length > 0 || info.calledBy.length > 0)
+        .slice(0, 15)
+        .map(([name, info]) => ({
+          function: name,
+          file: info.file,
+          calls: info.calls,
+          calledBy: info.calledBy
+        }))
+    };
          const systemPrompt = `You are an expert software architect and code analyst. Your task is to analyze a codebase and provide a comprehensive summary that includes:
 
 1. **Project Overview**: A clear, concise description of what the project does based on the actual files and structure
@@ -354,9 +382,14 @@ async function generateProjectSummary(analysis) {
    - Name of the functionality
    - Description of what it does
    - Key files involved in implementing this functionality
-3. **Architecture & Structure**: Describe the overall architecture and code organization
-4. **Key Technologies**: List the main technologies, frameworks, and tools used
-5. **Development Notes**: Any important observations about code quality, patterns, or development approach
+3. **Function Analysis**: Analyze the extracted functions and their interconnectivity:
+   - Key functions and their purposes
+   - Function call relationships and dependencies
+   - Most complex/important files based on function density
+   - How functions work together to implement features
+4. **Architecture & Structure**: Describe the overall architecture and code organization
+5. **Key Technologies**: List the main technologies, frameworks, and tools used
+6. **Development Notes**: Any important observations about code quality, patterns, or development approach
 
  **CRITICAL: You MUST respond with ONLY valid JSON. No markdown formatting, no explanations, no additional text. Just pure JSON.**
 
@@ -370,6 +403,20 @@ async function generateProjectSummary(analysis) {
        "keyFiles": ["file1.js", "file2.js"]
      }
    ],
+   "functionAnalysis": {
+     "totalFunctions": 42,
+     "keyFunctions": [
+       {
+         "name": "functionName",
+         "purpose": "What this function does",
+         "file": "file.js",
+         "complexity": "high|medium|low",
+         "dependencies": ["otherFunction1", "otherFunction2"]
+       }
+     ],
+     "interconnectivity": "Description of how functions work together",
+     "mostComplexFiles": ["file1.js", "file2.js"]
+   },
    "architecture": "Description of overall architecture",
    "technologies": ["tech1", "tech2"],
    "developmentNotes": "Important observations"
@@ -399,7 +446,20 @@ async function generateProjectSummary(analysis) {
 **REMEMBER: Respond with ONLY valid JSON. No markdown, no explanations, no additional text.**`;
 
          const userMessage = createUserMessage(
-       "Please analyze this specific codebase and provide a comprehensive project summary. Focus on the actual files present and their specific purposes. Do not use generic descriptions - analyze the real project structure and provide accurate, project-specific information.",
+       `Please analyze this specific codebase and provide a comprehensive project summary. Focus on the actual files present and their specific purposes. Do not use generic descriptions - analyze the real project structure and provide accurate, project-specific information.
+
+**Function Analysis Data:**
+- Total Functions: ${functionSummary.totalFunctions}
+- Languages: ${Object.entries(functionSummary.languages).map(([lang, count]) => `${lang}: ${count}`).join(', ')}
+- Most Complex Files: ${functionSummary.mostComplexFiles.map(f => `${f.file} (${f.functionCount} functions)`).join(', ')}
+
+**Key Functions Found:**
+${functionSummary.keyFunctions.map(f => `- ${f.name} (${f.file}): ${f.calls} calls, ${f.calledBy} callers`).join('\n')}
+
+**Function Interconnectivity:**
+${functionSummary.interconnectivity.map(f => `- ${f.function} calls: [${f.calls.join(', ')}], called by: [${f.calledBy.join(', ')}]`).join('\n')}
+
+Use this function data to understand how the code works together and provide insights into the actual implementation patterns.`,
        analysis
      );
 
@@ -676,9 +736,415 @@ async function generateProjectSummary(analysis) {
   }
 }
 
+/**
+ * Extract functions from code files
+ * @param {Object} analysis - Project analysis object
+ * @returns {Object} Function index with interconnectivity
+ */
+function extractFunctionsFromCode(analysis) {
+  const functionIndex = {
+    functions: [],
+    interconnectivity: {},
+    summary: {
+      totalFunctions: 0,
+      languages: {},
+      mostComplexFiles: []
+    }
+  };
+
+  const codeExtensions = ['.js', '.jsx', '.ts', '.tsx', '.go', '.py'];
+  
+  // Helper function to extract functions from different languages
+  const extractFunctionsFromFile = (filePath, content, language) => {
+    const functions = [];
+    const lines = content.split('\n');
+    
+    switch (language) {
+      case 'JavaScript':
+      case 'React JSX':
+      case 'TypeScript':
+      case 'React TypeScript':
+        // Extract function declarations and expressions
+        const jsPatterns = [
+          /function\s+(\w+)\s*\(/g,                    // function name()
+          /const\s+(\w+)\s*=\s*\([^)]*\)\s*=>/g,       // const name = () =>
+          /let\s+(\w+)\s*=\s*\([^)]*\)\s*=>/g,         // let name = () =>
+          /var\s+(\w+)\s*=\s*\([^)]*\)\s*=>/g,         // var name = () =>
+          /(\w+)\s*:\s*\([^)]*\)\s*=>/g,               // name: () =>
+          /(\w+)\s*\([^)]*\)\s*{/g,                    // name() {
+          /async\s+function\s+(\w+)\s*\(/g,            // async function name()
+          /async\s+(\w+)\s*=\s*\([^)]*\)\s*=>/g,       // async name = () =>
+          /(\w+)\s*:\s*async\s*\([^)]*\)\s*=>/g        // name: async () =>
+        ];
+        
+        jsPatterns.forEach(pattern => {
+          let match;
+          while ((match = pattern.exec(content)) !== null) {
+            const functionName = match[1];
+            const lineNumber = content.substring(0, match.index).split('\n').length;
+            
+            // Get function context (next few lines)
+            const startLine = lineNumber;
+            const endLine = Math.min(startLine + 10, lines.length);
+            const context = lines.slice(startLine - 1, endLine).join('\n');
+            
+            functions.push({
+              name: functionName,
+              type: 'function',
+              language: language,
+              file: filePath,
+              line: lineNumber,
+              context: context.substring(0, 200) + (context.length > 200 ? '...' : ''),
+              calls: extractFunctionCalls(context, functionName)
+            });
+          }
+        });
+        break;
+        
+      case 'Go':
+        // Extract Go functions
+        const goPatterns = [
+          /func\s+(\w+)\s*\(/g,                         // func name()
+          /func\s*\([^)]*\)\s+(\w+)\s*\(/g              // func (receiver) name()
+        ];
+        
+        goPatterns.forEach(pattern => {
+          let match;
+          while ((match = pattern.exec(content)) !== null) {
+            const functionName = match[1];
+            const lineNumber = content.substring(0, match.index).split('\n').length;
+            
+            const startLine = lineNumber;
+            const endLine = Math.min(startLine + 10, lines.length);
+            const context = lines.slice(startLine - 1, endLine).join('\n');
+            
+            functions.push({
+              name: functionName,
+              type: 'function',
+              language: language,
+              file: filePath,
+              line: lineNumber,
+              context: context.substring(0, 200) + (context.length > 200 ? '...' : ''),
+              calls: extractFunctionCalls(context, functionName)
+            });
+          }
+        });
+        break;
+        
+      case 'Python':
+        // Extract Python functions
+        const pythonPatterns = [
+          /def\s+(\w+)\s*\(/g,                          // def name()
+          /async\s+def\s+(\w+)\s*\(/g                   // async def name()
+        ];
+        
+        pythonPatterns.forEach(pattern => {
+          let match;
+          while ((match = pattern.exec(content)) !== null) {
+            const functionName = match[1];
+            const lineNumber = content.substring(0, match.index).split('\n').length;
+            
+            const startLine = lineNumber;
+            const endLine = Math.min(startLine + 10, lines.length);
+            const context = lines.slice(startLine - 1, endLine).join('\n');
+            
+            functions.push({
+              name: functionName,
+              type: 'function',
+              language: language,
+              file: filePath,
+              line: lineNumber,
+              context: context.substring(0, 200) + (context.length > 200 ? '...' : ''),
+              calls: extractFunctionCalls(context, functionName)
+            });
+          }
+        });
+        break;
+    }
+    
+    return functions;
+  };
+  
+  // Helper function to extract function calls from context
+  const extractFunctionCalls = (context, currentFunction) => {
+    const calls = [];
+    const callPatterns = [
+      /(\w+)\s*\(/g,                                    // function calls
+      /(\w+)\s*\.\s*(\w+)\s*\(/g,                       // object.method calls
+      /(\w+)\s*\[/g                                     // array access
+    ];
+    
+    callPatterns.forEach(pattern => {
+      let match;
+      while ((match = pattern.exec(context)) !== null) {
+        const calledFunction = match[1] || match[2];
+        if (calledFunction && calledFunction !== currentFunction && 
+            !['if', 'for', 'while', 'switch', 'catch', 'try', 'return', 'console', 'Math', 'Date', 'Array', 'Object', 'String', 'Number', 'Boolean'].includes(calledFunction)) {
+          calls.push(calledFunction);
+        }
+      }
+    });
+    
+    return [...new Set(calls)]; // Remove duplicates
+  };
+  
+  // Process all code files
+  if (analysis.fileStructure) {
+    const processFileStructure = (items) => {
+      items.forEach(item => {
+        if (item.type === 'file' && codeExtensions.some(ext => item.path.endsWith(ext))) {
+          // Get file content from analysis if available
+          const fileContent = analysis.fileContents?.[item.path] || '';
+          if (fileContent) {
+            const language = getLanguageFromExtension(item.path);
+            const functions = extractFunctionsFromFile(item.path, fileContent, language);
+            console.log(`📁 Extracted ${functions.length} functions from ${item.path}`);
+            functionIndex.functions.push(...functions);
+            
+            // Update language stats
+            if (!functionIndex.summary.languages[language]) {
+              functionIndex.summary.languages[language] = 0;
+            }
+            functionIndex.summary.languages[language] += functions.length;
+          }
+        } else if (item.children) {
+          processFileStructure(item.children);
+        }
+      });
+    };
+    
+    processFileStructure(analysis.fileStructure);
+  }
+  
+  // Build interconnectivity map
+  console.log(`🔗 Building interconnectivity map for ${functionIndex.functions.length} functions`);
+  functionIndex.functions.forEach(func => {
+    if (!functionIndex.interconnectivity[func.name]) {
+      functionIndex.interconnectivity[func.name] = {
+        calledBy: [],
+        calls: Array.isArray(func.calls) ? func.calls : [],
+        file: func.file,
+        language: func.language
+      };
+    }
+  });
+  
+  // Find which functions call each other
+  console.log(`🔗 Processing function calls for interconnectivity...`);
+  let totalCalls = 0;
+  let missingEntries = 0;
+  
+  functionIndex.functions.forEach(func => {
+    // Ensure calls is an array
+    const calls = Array.isArray(func.calls) ? func.calls : [];
+    totalCalls += calls.length;
+    calls.forEach(calledFunc => {
+      const interconnectivityEntry = functionIndex.interconnectivity[calledFunc];
+      if (interconnectivityEntry && Array.isArray(interconnectivityEntry.calledBy)) {
+        if (!interconnectivityEntry.calledBy.includes(func.name)) {
+          interconnectivityEntry.calledBy.push(func.name);
+        }
+      } else {
+        missingEntries++;
+        if (missingEntries <= 10) { // Only log first 10 to avoid spam
+          console.log(`⚠️ Missing interconnectivity entry for function: ${calledFunc} (called by ${func.name})`);
+        }
+      }
+    });
+  });
+  
+  console.log(`🔗 Interconnectivity processing complete: ${totalCalls} total calls, ${missingEntries} missing entries`);
+  
+  // Update summary
+  functionIndex.summary.totalFunctions = functionIndex.functions.length;
+  
+  // Find most complex files (files with most functions)
+  const fileFunctionCounts = {};
+  functionIndex.functions.forEach(func => {
+    fileFunctionCounts[func.file] = (fileFunctionCounts[func.file] || 0) + 1;
+  });
+  
+  functionIndex.summary.mostComplexFiles = Object.entries(fileFunctionCounts)
+    .sort(([,a], [,b]) => b - a)
+    .slice(0, 5)
+    .map(([file, count]) => ({ file, functionCount: count }));
+  
+  return functionIndex;
+}
+
+/**
+ * Get language from file extension
+ * @param {string} filePath - File path
+ * @returns {string} Language name
+ */
+function getLanguageFromExtension(filePath) {
+  const extension = filePath.split('.').pop().toLowerCase();
+  const languageMap = {
+    'js': 'JavaScript',
+    'jsx': 'React JSX',
+    'ts': 'TypeScript',
+    'tsx': 'React TypeScript',
+    'go': 'Go',
+    'py': 'Python'
+  };
+  return languageMap[extension] || 'Unknown';
+}
+
+/**
+ * Analyze individual file with LLM
+ * @param {string} filePath - File path
+ * @param {string} content - File content
+ * @param {Object} projectAnalysis - Project analysis context
+ * @returns {Promise<Object>} File analysis results
+ */
+async function analyzeFileWithLLM(filePath, content, projectAnalysis) {
+  try {
+    console.log(`🔍 Analyzing file with LLM: ${filePath}`);
+    
+    // Check file size - if too large, analyze only first part
+    const maxFileSize = 10000; // characters
+    const fileContent = content.length > maxFileSize 
+      ? content.substring(0, maxFileSize) + '\n\n... (file truncated for analysis)'
+      : content;
+    
+    const systemPrompt = `You are Birb, a friendly and enthusiastic bird who LOVES to analyze code! 🐦✨
+
+You are analyzing a single file from a larger project. Your job is to identify potential issues, errors, and improvements in this specific file.
+
+**CRITICAL: You MUST respond with ONLY valid JSON. No markdown formatting, no explanations outside the JSON structure.**
+
+**CRITICAL: DO NOT add any text before or after the JSON. Start your response with { and end with }.**
+
+**CRITICAL SYNTAX ANALYSIS RULES:**
+- Only report syntax errors that would actually prevent the code from running
+- JavaScript require() statements are VALID syntax
+- const/let/var declarations are VALID syntax
+- Do NOT report false syntax errors
+- If you're unsure about syntax, do NOT report it as an error
+- IGNORE the first few lines of the file - they are standard Node.js imports and are VALID
+- Focus on actual bugs, logic errors, and code quality issues instead of syntax
+
+**Your Task:**
+Analyze the provided file content and identify:
+1. **Potential Bugs** - Logic issues, undefined variables, type mismatches, etc.
+2. **Code Quality Issues** - Unused variables, missing error handling, performance concerns
+3. **Best Practice Violations** - Code style, naming conventions, security issues
+4. **Suggestions** - Improvements for readability, performance, or maintainability
+
+**NOTE: Skip syntax analysis unless you find obvious syntax errors that would prevent the code from running.**
+
+**Response Format (JSON ONLY):**
+{
+  "errors": [
+    {
+      "type": "undefined_variable|unused_variable|missing_error_handling|performance_issue|security_issue|code_quality|logic_error",
+      "severity": "error|warning|info",
+      "message": "Clear description of the issue",
+      "line": line_number,
+      "column": column_number
+    }
+  ],
+  "suggestions": [
+    {
+      "type": "improvement|refactor|optimization",
+      "message": "Suggestion for improvement",
+      "line": line_number
+    }
+  ],
+  "summary": "Brief overview of the file's health and main issues found"
+}
+
+**Important:**
+- Respond with ONLY the JSON object above
+- Be accurate and specific about line numbers
+- Focus on real issues, not style preferences
+- Consider the file's context within the larger project
+- Be helpful and constructive in your suggestions
+- DO NOT report syntax errors unless you are 100% certain they exist
+- Common JavaScript patterns like require(), const, let, var are VALID syntax`;
+
+    const userMessage = `Please analyze this file: ${filePath}
+
+File content:
+\`\`\`
+${fileContent}
+\`\`\`
+
+Project context: This file is part of a larger project. Consider how it fits into the overall architecture and any dependencies it might have.
+
+Please provide a detailed analysis focusing on actual errors, potential bugs, and meaningful improvements.`;
+
+    console.log('Making Groq API request for file analysis...');
+    console.log('File content preview (first 200 chars):', fileContent.substring(0, 200));
+    const completion = await groq.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: systemPrompt
+        },
+        {
+          role: "user",
+          content: userMessage
+        }
+      ],
+      model: "llama3-8b-8192",
+      temperature: 0.3, // Lower temperature for more accurate analysis
+      max_tokens: 4096,
+      top_p: 0.9,
+      stream: false
+    });
+
+    console.log('Groq API response received for file analysis');
+    const response = completion.choices[0]?.message?.content || "No response from LLM";
+    
+    // Try to extract JSON from the response (in case LLM wrapped it in markdown)
+    let jsonResponse = response;
+    
+    // Look for JSON object in the response
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      jsonResponse = jsonMatch[0];
+    }
+    
+    // Try to parse the JSON response
+    try {
+      const analysis = JSON.parse(jsonResponse);
+      return analysis;
+    } catch (parseError) {
+      console.error('Failed to parse LLM response as JSON:', parseError);
+      console.error('Raw LLM response:', response.substring(0, 500) + '...');
+      console.error('Extracted JSON attempt:', jsonResponse.substring(0, 200) + '...');
+      // Return a fallback analysis
+      return {
+        errors: [{
+          type: 'parse_error',
+          severity: 'warning',
+          message: 'Unable to parse LLM analysis response - LLM returned invalid JSON format',
+          line: 1
+        }],
+        suggestions: [],
+        summary: 'File analysis completed but response parsing failed due to invalid JSON format'
+      };
+    }
+  } catch (error) {
+    console.error('Error analyzing file with LLM:', error);
+    return {
+      errors: [{
+        type: 'analysis_error',
+        severity: 'error',
+        message: `Failed to analyze file: ${error.message}`,
+        line: 1
+      }],
+      suggestions: [],
+      summary: 'File analysis failed due to an error'
+    };
+  }
+}
+
 module.exports = {
   chatWithLLM,
   getQuickReview,
   getSpecificSuggestions,
-  generateProjectSummary
+  generateProjectSummary,
+  analyzeFileWithLLM
 };

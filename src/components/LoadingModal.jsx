@@ -1,7 +1,26 @@
 import React from 'react';
 
-export default function LoadingModal({ isOpen, message = 'Processing...', progress = null }) {
+export default function LoadingModal({ isOpen, message = 'Processing...', progress = null, analysisProgress = null }) {
   if (!isOpen) return null;
+
+  // Use analysis progress if available, otherwise fall back to simple progress
+  const currentProgress = analysisProgress || (progress !== null ? { percentage: progress } : null);
+  
+  // Get stage-specific information
+  const getStageInfo = () => {
+    if (!analysisProgress) return null;
+    
+    const stageMap = {
+      'file_structure': { icon: '📁', title: 'File Structure Analysis' },
+      'file_analysis': { icon: '🔍', title: 'Code Analysis' },
+      'ast_analysis': { icon: '🌳', title: 'AST Analysis' },
+      'summary': { icon: '📊', title: 'Generating Summary' }
+    };
+    
+    return stageMap[analysisProgress.stage] || { icon: '⚙️', title: 'Processing' };
+  };
+
+  const stageInfo = getStageInfo();
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -17,26 +36,46 @@ export default function LoadingModal({ isOpen, message = 'Processing...', progre
             {message}
           </h3>
           
+          {/* Stage Information */}
+          {stageInfo && (
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <span className="text-2xl">{stageInfo.icon}</span>
+              <span className="text-sm text-dark-300">{stageInfo.title}</span>
+            </div>
+          )}
+          
           {/* Progress Bar */}
-          {progress !== null && (
+          {currentProgress && (
             <div className="w-full bg-dark-700 rounded-full h-2 mb-4">
               <div 
                 className="bg-primary-600 h-2 rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${progress}%` }}
+                style={{ width: `${currentProgress.percentage}%` }}
               ></div>
             </div>
           )}
           
           {/* Progress Text */}
-          {progress !== null && (
-            <p className="text-sm text-dark-400">
-              {progress}% complete
-            </p>
+          {currentProgress && (
+            <div className="space-y-1">
+              <p className="text-sm text-dark-400">
+                {currentProgress.percentage}% complete
+              </p>
+              {analysisProgress && analysisProgress.message && (
+                <p className="text-xs text-dark-500">
+                  {analysisProgress.message}
+                </p>
+              )}
+              {analysisProgress && analysisProgress.current && analysisProgress.total && (
+                <p className="text-xs text-dark-500">
+                  {analysisProgress.current} of {analysisProgress.total} files processed
+                </p>
+              )}
+            </div>
           )}
           
           {/* Additional Info */}
-          <p className="text-sm text-dark-400 mt-2">
-            Please wait while we process your request...
+          <p className="text-sm text-dark-400 mt-3">
+            {analysisProgress ? 'Please wait while we analyze your code...' : 'Please wait while we process your request...'}
           </p>
         </div>
       </div>

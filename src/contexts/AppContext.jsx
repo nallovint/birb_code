@@ -11,7 +11,7 @@ const initialState = {
   error: null,
   socket: null,
   password: null,
-
+  analysisProgress: null,
 };
 
 // Action types
@@ -25,7 +25,7 @@ const ACTIONS = {
   CLEAR_CHAT: 'CLEAR_CHAT',
   SET_SOCKET: 'SET_SOCKET',
   SET_PASSWORD: 'SET_PASSWORD',
-
+  SET_ANALYSIS_PROGRESS: 'SET_ANALYSIS_PROGRESS',
   CLEAR_SESSION: 'CLEAR_SESSION'
 };
 
@@ -62,7 +62,8 @@ function appReducer(state, action) {
     case ACTIONS.SET_PASSWORD:
       return { ...state, password: action.payload };
     
-
+    case ACTIONS.SET_ANALYSIS_PROGRESS:
+      return { ...state, analysisProgress: action.payload };
     
     case ACTIONS.CLEAR_SESSION:
       return { 
@@ -70,7 +71,7 @@ function appReducer(state, action) {
         currentSession: null, 
         analysis: null, 
         chatMessages: [],
-
+        analysisProgress: null,
       };
     
     default:
@@ -123,7 +124,7 @@ export function AppProvider({ children }) {
     
     setPassword: (password) => dispatch({ type: ACTIONS.SET_PASSWORD, payload: password }),
     
-
+    setAnalysisProgress: (progress) => dispatch({ type: ACTIONS.SET_ANALYSIS_PROGRESS, payload: progress }),
     
     clearSession: () => {
       // Clear project summary caches when clearing session

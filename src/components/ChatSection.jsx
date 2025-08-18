@@ -95,7 +95,7 @@ export default function ChatSection() {
       console.log('Emitting chat-message event');
       socket.emit('chat-message', {
         message: inputMessage,
-        sessionId: currentSession,
+        sessionId: currentSession?.sessionId,
         messageType: messageType
       });
     } else {

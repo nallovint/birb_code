@@ -29,28 +29,42 @@ const IGNORE_FILES = [
 /**
  * Analyze the structure of a codebase
  * @param {string} rootPath - Root directory to analyze
+ * @param {Function} progressCallback - Optional callback for progress updates
  * @returns {Object} Analysis results
  */
-async function analyzeCodeStructure(rootPath) {
+async function analyzeCodeStructure(rootPath, progressCallback = null) {
   try {
-    const analysis = {
-      summary: {},
-      fileStructure: [],
-      languages: new Set(),
-      dependencies: {},
-      keyFiles: [],
-      issues: [],
-      suggestions: []
-    };
+      const analysis = {
+    summary: {},
+    fileStructure: [],
+    languages: new Set(),
+    dependencies: {},
+    keyFiles: [],
+    issues: [],
+    suggestions: [],
+    fileContents: {} // Store file contents for function extraction
+  };
 
-    // Get file structure
+    // Stage 1: Get file structure
+    if (progressCallback) {
+      progressCallback('file_structure', 0, 1, 'Scanning file structure...');
+    }
     analysis.fileStructure = await getFileStructure(rootPath);
+    if (progressCallback) {
+      progressCallback('file_structure', 1, 1, 'File structure scanned');
+    }
     
-    // Analyze files
-    await analyzeFiles(rootPath, analysis);
+    // Stage 2: Analyze files
+    await analyzeFiles(rootPath, analysis, progressCallback);
     
-    // Generate summary
+    // Stage 3: Generate summary
+    if (progressCallback) {
+      progressCallback('summary', 0, 1, 'Generating analysis summary...');
+    }
     analysis.summary = generateSummary(analysis);
+    if (progressCallback) {
+      progressCallback('summary', 1, 1, 'Analysis complete');
+    }
     
     // Convert Set to Array for JSON serialization
     analysis.languages = Array.from(analysis.languages);
@@ -129,8 +143,9 @@ function shouldIgnore(name, fullPath, isDirectory) {
  * Analyze individual files for content and patterns
  * @param {string} rootPath - Root directory
  * @param {Object} analysis - Analysis object to populate
+ * @param {Function} progressCallback - Optional callback for progress updates
  */
-async function analyzeFiles(rootPath, analysis) {
+async function analyzeFiles(rootPath, analysis, progressCallback = null) {
   const files = await getAllFiles(rootPath);
   console.log(`🔍 Found ${files.length} files to analyze`);
   
@@ -138,20 +153,40 @@ async function analyzeFiles(rootPath, analysis) {
   let skippedCount = 0;
   let errorCount = 0;
   
-  for (const file of files) {
+  // Filter files that need analysis
+  const filesToAnalyze = files.filter(file => {
+    const ext = path.extname(file).toLowerCase();
+    return CODE_EXTENSIONS.includes(ext) || ext === '.json' || ext === '.md';
+  });
+  
+  if (progressCallback) {
+    progressCallback('file_analysis', 0, filesToAnalyze.length, `Starting analysis of ${filesToAnalyze.length} files...`);
+  }
+  
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     try {
       const ext = path.extname(file).toLowerCase();
       const relativePath = path.relative(rootPath, file);
       
       if (CODE_EXTENSIONS.includes(ext)) {
+        if (progressCallback) {
+          progressCallback('file_analysis', processedCount, filesToAnalyze.length, `Analyzing code file: ${relativePath}`);
+        }
         console.log(`🔍 Analyzing code file: ${relativePath} (${ext})`);
         await analyzeCodeFile(file, relativePath, ext, analysis);
         processedCount++;
       } else if (ext === '.json') {
+        if (progressCallback) {
+          progressCallback('file_analysis', processedCount, filesToAnalyze.length, `Analyzing JSON file: ${relativePath}`);
+        }
         console.log(`🔍 Analyzing JSON file: ${relativePath}`);
         await analyzeJsonFile(file, relativePath, analysis);
         processedCount++;
       } else if (ext === '.md') {
+        if (progressCallback) {
+          progressCallback('file_analysis', processedCount, filesToAnalyze.length, `Analyzing Markdown file: ${relativePath}`);
+        }
         console.log(`🔍 Analyzing Markdown file: ${relativePath}`);
         await analyzeMarkdownFile(file, relativePath, analysis);
         processedCount++;
@@ -170,6 +205,10 @@ async function analyzeFiles(rootPath, analysis) {
     }
   }
   
+  if (progressCallback) {
+    progressCallback('file_analysis', filesToAnalyze.length, filesToAnalyze.length, 'File analysis complete');
+  }
+  
   console.log(`📊 Analysis Summary:`);
   console.log(`  - Total files found: ${files.length}`);
   console.log(`  - Files processed: ${processedCount}`);
@@ -177,6 +216,16 @@ async function analyzeFiles(rootPath, analysis) {
   console.log(`  - Files with errors: ${errorCount}`);
   console.log(`  - Issues found: ${analysis.issues.length}`);
   console.log(`  - Suggestions found: ${analysis.suggestions.length}`);
+  
+  // Debug: Show some example issues
+  if (analysis.issues.length > 0) {
+    console.log(`  - Example issues:`, analysis.issues.slice(0, 3).map(issue => ({
+      type: issue.type,
+      severity: issue.severity,
+      message: issue.message?.substring(0, 50) + '...',
+      file: issue.file
+    })));
+  }
 }
 
 /**
@@ -233,6 +282,9 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   const content = await fs.readFile(filePath, 'utf8');
   const language = getLanguageFromExtension(extension);
   
+  // Store file content for function extraction
+  analysis.fileContents[relativePath] = content;
+  
   analysis.languages.add(language);
   
   // Detect key files
@@ -265,6 +317,8 @@ async function analyzeCodeFile(filePath, relativePath, extension, analysis) {
   
   if (patterns.issues.length === 0 && patterns.suggestions.length === 0) {
     console.log(`  ⚪ No issues/suggestions found in ${relativePath}`);
+  } else {
+    console.log(`  📊 Summary for ${relativePath}: ${patterns.issues.length} issues, ${patterns.suggestions.length} suggestions`);
   }
 }
 

@@ -10,7 +10,7 @@ const unzipper = require('unzipper');
 require('dotenv').config();
 
 const { analyzeCodeStructure } = require('./utils/codeAnalyzer');
-const { chatWithLLM, generateProjectSummary } = require('./utils/groqClient');
+const { chatWithLLM, generateProjectSummary, analyzeFileWithLLM } = require('./utils/groqClient');
 const { GitHubService } = require('./utils/githubService');
 const { GitHubOAuth } = require('./utils/githubOAuth');
 const crypto = require('crypto');
@@ -27,7 +27,8 @@ const io = socketIo(server, {
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Test endpoint
 app.get('/api/test', (req, res) => {
@@ -164,10 +165,25 @@ app.post('/api/analyze-local', upload.single('codeZip'), async (req, res) => {
       .pipe(unzipper.Extract({ path: sessionDir }))
       .promise();
 
-    // Analyze code structure
+    // Analyze code structure with progress tracking
     console.log('🚀 Starting code analysis for local upload session:', sessionId);
     console.log('📁 Session directory:', sessionDir);
-    const analysis = await analyzeCodeStructure(sessionDir);
+    
+    // Create a progress callback for real-time updates
+    const progressCallback = (stage, current, total, message) => {
+      const progress = {
+        stage,
+        current,
+        total,
+        percentage: total > 0 ? Math.round((current / total) * 100) : 0,
+        message
+      };
+      
+      // Emit progress to connected clients
+      io.to(sessionId).emit('analysis-progress', { sessionId, progress });
+    };
+    
+    const analysis = await analyzeCodeStructure(sessionDir, progressCallback);
     console.log('✅ Analysis completed for local upload session:', sessionId);
     console.log('📊 Analysis summary:', {
       totalFiles: analysis.summary?.totalFiles,
@@ -214,11 +230,26 @@ app.post('/api/analyze-github', async (req, res) => {
     const githubService = new GitHubService(githubToken);
     await githubService.cloneRepository(repoUrl, sessionDir);
 
-    // Analyze code structure
+    // Analyze code structure with progress tracking
     console.log('🚀 Starting code analysis for GitHub session:', sessionId);
     console.log('📁 Session directory:', sessionDir);
     console.log('🔗 Repository URL:', repoUrl);
-    const analysis = await analyzeCodeStructure(sessionDir);
+    
+    // Create a progress callback for real-time updates
+    const progressCallback = (stage, current, total, message) => {
+      const progress = {
+        stage,
+        current,
+        total,
+        percentage: total > 0 ? Math.round((current / total) * 100) : 0,
+        message
+      };
+      
+      // Emit progress to connected clients
+      io.to(sessionId).emit('analysis-progress', { sessionId, progress });
+    };
+    
+    const analysis = await analyzeCodeStructure(sessionDir, progressCallback);
     console.log('✅ Analysis completed for GitHub session:', sessionId);
     console.log('📊 Analysis summary:', {
       totalFiles: analysis.summary?.totalFiles,
@@ -279,6 +310,53 @@ app.post('/api/chat', async (req, res) => {
   } catch (error) {
     console.error('Error in chat:', error);
     res.status(500).json({ error: 'Failed to process chat message' });
+  }
+});
+
+// Analyze individual file with LLM
+app.post('/api/analyze-file', async (req, res) => {
+  try {
+    console.log('🔍 File analysis request received:', req.body);
+    const { filePath, sessionId } = req.body;
+    
+    if (!filePath || !sessionId) {
+      console.log('❌ Missing required fields:', { filePath, sessionId });
+      return res.status(400).json({ error: 'FilePath and sessionId are required' });
+    }
+    
+    const sessionData = sessions.get(sessionId);
+    console.log('🔍 Session lookup:', { sessionId, found: !!sessionData, availableSessions: Array.from(sessions.keys()) });
+    if (!sessionData) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+    
+    console.log('🔍 Session data:', { 
+      rootPath: sessionData.rootPath, 
+      path: sessionData.path, 
+      type: sessionData.type,
+      hasAnalysis: !!sessionData.analysis 
+    });
+    
+    // Construct full file path
+    const fullPath = path.join(sessionData.path, filePath);
+    
+    // Check if file exists
+    if (!fs.existsSync(fullPath)) {
+      return res.status(404).json({ error: 'File not found' });
+    }
+    
+    // Read file content
+    const content = fs.readFileSync(fullPath, 'utf8');
+    
+    // Analyze file with LLM
+    console.log('🔍 Starting LLM analysis for file:', filePath);
+    const analysis = await analyzeFileWithLLM(filePath, content, sessionData.analysis);
+    console.log('🔍 LLM analysis completed:', { filePath, hasAnalysis: !!analysis });
+    res.json({ analysis });
+  } catch (error) {
+    console.error('File analysis error:', error);
+    console.error('Error stack:', error.stack);
+    res.status(500).json({ error: 'Failed to analyze file', details: error.message });
   }
 });
 

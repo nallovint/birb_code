@@ -4,7 +4,7 @@ import GitHubBrowser from './GitHubBrowser';
 import LoadingModal from './LoadingModal';
 
 export default function UploadSection() {
-  const { setLoading, setError, setSession, setAnalysis, saveProject, password } = useApp();
+  const { setLoading, setError, setSession, setAnalysis, saveProject, password, analysisProgress, socket } = useApp();
   const [activeTab, setActiveTab] = useState('local');
   const [saveCredentials, setSaveCredentials] = useState(false);
   const [projectPassword, setProjectPassword] = useState('');
@@ -23,14 +23,6 @@ export default function UploadSection() {
     setError(null);
 
     try {
-      // Simulate progress updates
-      const progressInterval = setInterval(() => {
-        setLoadingModal(prev => ({
-          ...prev,
-          progress: Math.min(prev.progress + 10, 90)
-        }));
-      }, 200);
-
       const formData = new FormData();
       formData.append('codeZip', file);
 
@@ -39,13 +31,15 @@ export default function UploadSection() {
         body: formData
       });
 
-      clearInterval(progressInterval);
-      setLoadingModal(prev => ({ ...prev, progress: 100 }));
-
-      const data = await response.json();
+            const data = await response.json();
 
       if (response.ok) {
-        setSession(data.sessionId);
+        // Join the session room for progress updates
+        if (socket && data.sessionId) {
+          socket.emit('join-session', data.sessionId);
+        }
+        
+        setSession({ sessionId: data.sessionId });
         setAnalysis(data.analysis);
 
         // Ask if user wants to save project
@@ -98,14 +92,6 @@ export default function UploadSection() {
     setError(null);
 
     try {
-      // Simulate progress updates for cloning
-      const progressInterval = setInterval(() => {
-        setLoadingModal(prev => ({
-          ...prev,
-          progress: Math.min(prev.progress + 15, 85)
-        }));
-      }, 300);
-
       const response = await fetch('/api/analyze-github', {
         method: 'POST',
         headers: {
@@ -117,15 +103,15 @@ export default function UploadSection() {
         })
       });
 
-      clearInterval(progressInterval);
-      setLoadingModal(prev => ({ ...prev, message: 'Analyzing repository...', progress: 90 }));
-
       const data = await response.json();
 
       if (response.ok) {
-        setLoadingModal(prev => ({ ...prev, progress: 100 }));
+        // Join the session room for progress updates
+        if (socket && data.sessionId) {
+          socket.emit('join-session', data.sessionId);
+        }
         
-        setSession(data.sessionId);
+        setSession({ sessionId: data.sessionId });
         setAnalysis(data.analysis);
 
         // Ask if user wants to save project
@@ -366,11 +352,12 @@ export default function UploadSection() {
         </div>
       )}
       
-      {/* Loading Modal */}
+            {/* Loading Modal */}
       <LoadingModal 
-        isOpen={loadingModal.isOpen}
-        message={loadingModal.message}
+        isOpen={loadingModal.isOpen} 
+        message={loadingModal.message} 
         progress={loadingModal.progress}
+        analysisProgress={analysisProgress}
       />
     </div>
   );
