@@ -95,7 +95,7 @@ app.get('/api/auth/github/callback', async (req, res) => {
     
     const isLocalhost = req.get('host')?.includes('localhost') || req.get('host')?.includes('127.0.0.1');
     if (isLocalhost) {
-      const frontendUrl = 'http://localhost:5173';
+      const frontendUrl = process.env.NODE_ENV === 'production' ? `http://localhost:${PORT}` : 'http://localhost:5173';
       const redirectUrl = `${frontendUrl}?oauth_success=true&access_token=${encodeURIComponent(accessToken)}&user=${encodeURIComponent(JSON.stringify(userInfo))}`;
       return res.redirect(redirectUrl);
     }
@@ -110,7 +110,7 @@ app.get('/api/auth/github/callback', async (req, res) => {
     
     const isLocalhost = req.get('host')?.includes('localhost') || req.get('host')?.includes('127.0.0.1');
     if (isLocalhost) {
-      const frontendUrl = 'http://localhost:5173';
+      const frontendUrl = process.env.NODE_ENV === 'production' ? `http://localhost:${PORT}` : 'http://localhost:5173';
       const redirectUrl = `${frontendUrl}?oauth_error=${encodeURIComponent('OAuth authentication failed')}`;
       return res.redirect(redirectUrl);
     }
@@ -543,7 +543,7 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 3000;
 
 /**
- * Initialize GitHub OAuth with dynamic port
+ * Initialize GitHub OAuth with the correct port
  */
 const githubOAuth = new GitHubOAuth(PORT);
 

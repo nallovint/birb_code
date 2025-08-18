@@ -60,7 +60,7 @@
 - **Git** (for GitHub repository cloning)
 - **Groq API Key** (get one from [Groq Console](https://console.groq.com/))
 
-### Development Setup
+### Installation
 
 1. **Clone the repository**
    ```bash
@@ -78,48 +78,25 @@
    cp .env.example .env
    ```
    
-   Edit `.env` and add your Groq API key:
+   Edit `.env` and add your configuration:
    ```env
    GROQ_API_KEY=gsk_your_actual_api_key_here
-   PORT=3001
+   PORT=8080
+   NODE_ENV=production
    ```
 
-4. **Start the development servers**
-   ```bash
-   npm run dev:full
-   ```
-   
-   This starts both the backend server (port 3001) and frontend dev server (port 5173)
-
-5. **Open your browser**
-   Navigate to `http://localhost:5173`
-
-### Production Deployment
-
-#### Option 1: Traditional Server Deployment
-
-1. **Build the application**
+4. **Build the application**
    ```bash
    npm run build
    ```
 
-2. **Set production environment variables**
-   ```bash
-   # Create production .env file
-   NODE_ENV=production
-   GROQ_API_KEY=your_production_api_key
-   PORT=3000
-   GITHUB_CLIENT_ID=your_github_client_id
-   GITHUB_CLIENT_SECRET=your_github_client_secret
-   ```
-
-3. **Start the production server**
+5. **Start the production server**
    ```bash
    npm start
    ```
 
-4. **Access the application**
-   Navigate to `http://your-server-ip:3000`
+6. **Access the application**
+   Navigate to `http://your-server-ip:8080`
 
 #### Option 2: Docker Deployment
 
@@ -135,7 +112,7 @@
    COPY . .
    RUN npm run build
    
-   EXPOSE 3000
+   EXPOSE 8080
    
    CMD ["npm", "start"]
    ```
@@ -143,7 +120,7 @@
 2. **Build and run the Docker container**
    ```bash
    docker build -t birb-code-chat .
-   docker run -p 3000:3000 --env-file .env birb-code-chat
+   docker run -p 8080:8080 --env-file .env birb-code-chat
    ```
 
 #### Option 3: Platform-as-a-Service (Heroku, Railway, etc.)
@@ -155,6 +132,7 @@
 
 2. **Set environment variables in your platform dashboard**
    - `NODE_ENV=production`
+   - `PORT=8080` (or your platform's preferred port)
    - `GROQ_API_KEY=your_api_key`
    - `GITHUB_CLIENT_ID=your_client_id`
    - `GITHUB_CLIENT_SECRET=your_client_secret`
@@ -221,8 +199,8 @@ Once your code is analyzed, you can interact with Birb in two modes:
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
 | `GROQ_API_KEY` | Your Groq API key | Yes | - |
-| `PORT` | Backend server port | No | 3001 (dev) / 3000 (prod) |
-| `NODE_ENV` | Environment mode | No | development |
+| `PORT` | Server port | No | 8080 |
+| `NODE_ENV` | Environment mode | No | production |
 | `GITHUB_CLIENT_ID` | GitHub OAuth client ID | No | - |
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret | No | - |
 
@@ -232,7 +210,7 @@ For GitHub repository browsing:
 
 1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
 2. Create a new OAuth App
-3. Set Authorization callback URL to `http://localhost:3001/api/auth/github/callback` (dev) or `https://your-domain.com/api/auth/github/callback` (prod)
+3. Set Authorization callback URL to `http://localhost:8080/api/auth/github/callback` (local) or `https://your-domain.com/api/auth/github/callback` (production)
 4. Add Client ID and Secret to your `.env` file
 
 ### Supported File Types
@@ -260,7 +238,7 @@ The application analyzes these file types:
 
 ```
 birb_code_chat/
-├── server.js                    # Main backend server
+├── server.js                    # Main server
 ├── package.json                 # Dependencies and scripts
 ├── vite.config.js              # Vite configuration
 ├── tailwind.config.js          # Tailwind CSS configuration
@@ -318,12 +296,12 @@ birb_code_chat/
    - Verify your Groq API key is valid
 
 3. **"Cannot connect to server"**
-   - Ensure both backend (port 3001) and frontend (port 5173) are running
-   - Check that no other applications are using these ports
-   - Try running `npm run dev:full` to start both servers
+   - Ensure the server is running on the correct port (default: 8080)
+   - Check that no other applications are using the port
+   - Verify your `.env` file has the correct `PORT` setting
 
 4. **GitHub OAuth issues**
-   - Verify your OAuth app callback URL matches the server port
+   - Verify your OAuth app callback URL matches your server port (default: 8080)
    - Check that Client ID and Secret are correctly set in `.env`
    - Ensure the repository is accessible with your account
 
@@ -333,26 +311,17 @@ birb_code_chat/
    - Check that the build process completed successfully
    - Ensure proper firewall and port configuration
 
-### Development Commands
+### Available Commands
 
 ```bash
-# Start both frontend and backend in development mode
-npm run dev:full
-
-# Start only the backend server
-npm run server
-
-# Start only the frontend dev server
-npm run dev
-
 # Build for production
 npm run build
 
-# Preview production build
-npm run preview
-
 # Start production server
 npm start
+
+# Preview production build (for testing)
+npm run preview
 ```
 
 ## 🤝 Contributing

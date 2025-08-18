@@ -5,14 +5,10 @@ class GitHubOAuth {
     this.clientId = process.env.GITHUB_CLIENT_ID;
     this.clientSecret = process.env.GITHUB_CLIENT_SECRET;
     
-    // Use dynamic port if provided, otherwise fall back to environment variable
+    // Use the provided server port or fall back to environment variable
     if (serverPort) {
-      // In development mode, use the frontend port (5173) for OAuth callback
-      // since the frontend handles the callback and proxies to backend
-      const isDevelopment = process.env.NODE_ENV !== 'production' || process.env.NODE_ENV === 'development';
-      const callbackPort = isDevelopment ? 5173 : serverPort;
-      this.redirectUri = `http://localhost:${callbackPort}/api/auth/github/callback`;
-      console.log(`GitHub OAuth redirect URI: ${this.redirectUri} (development: ${isDevelopment})`);
+      this.redirectUri = `http://localhost:${serverPort}/api/auth/github/callback`;
+      console.log(`GitHub OAuth redirect URI: ${this.redirectUri}`);
     } else {
       this.redirectUri = process.env.GITHUB_REDIRECT_URI || 'http://localhost:3001/api/auth/github/callback';
     }
