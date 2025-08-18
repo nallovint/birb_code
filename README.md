@@ -13,7 +13,9 @@
 
 ### 🔍 **Comprehensive Code Analysis**
 - **Smart Pattern Detection**: Identifies issues, suggestions, and code patterns with recommended fixes
-- **Project Summary**: AI-generated overview with functionality breakdown and architecture insights
+- **Project Summary**: AI-generated overview with functionality breakdown, architecture insights, and function interconnectivity analysis
+- **Individual File Analysis**: Click any file to get detailed LLM-powered analysis with specific issues and suggestions
+- **Function Indexing**: Automatic extraction and mapping of functions across JavaScript, TypeScript, Go, and Python files
 - **Multi-language Support**: Analyzes JavaScript, TypeScript, Python, Java, C++, Go, and many more
 - **Syntax Highlighting**: Prism.js integration for beautiful code blocks in multiple languages
 
@@ -35,6 +37,11 @@
 - **Local Storage**: All sensitive data stays on your device
 - **Session Management**: Automatic cleanup of temporary files and sessions
 
+### 📊 **Real-time Progress Tracking**
+- **Live Analysis Progress**: Real-time updates during code analysis with detailed stage information
+- **File Processing Status**: See exactly which files are being analyzed
+- **Progress Indicators**: Visual feedback for each analysis stage
+
 ## 🛠️ Tech Stack
 
 - **Backend**: Node.js, Express.js, Socket.IO
@@ -43,6 +50,7 @@
 - **GitHub Integration**: OAuth 2.0, Octokit
 - **Security**: Web Crypto API, PBKDF2, AES-256-GCM
 - **Code Analysis**: Custom pattern recognition, Prism.js syntax highlighting
+- **Real-time Communication**: Socket.IO for progress tracking and chat
 - **Build Tools**: Vite, Concurrently, Cross-env
 
 ## 🚀 Quick Start
@@ -52,7 +60,7 @@
 - **Git** (for GitHub repository cloning)
 - **Groq API Key** (get one from [Groq Console](https://console.groq.com/))
 
-### Installation
+### Development Setup
 
 1. **Clone the repository**
    ```bash
@@ -86,6 +94,82 @@
 5. **Open your browser**
    Navigate to `http://localhost:5173`
 
+### Production Deployment
+
+#### Option 1: Traditional Server Deployment
+
+1. **Build the application**
+   ```bash
+   npm run build
+   ```
+
+2. **Set production environment variables**
+   ```bash
+   # Create production .env file
+   NODE_ENV=production
+   GROQ_API_KEY=your_production_api_key
+   PORT=3000
+   GITHUB_CLIENT_ID=your_github_client_id
+   GITHUB_CLIENT_SECRET=your_github_client_secret
+   ```
+
+3. **Start the production server**
+   ```bash
+   npm start
+   ```
+
+4. **Access the application**
+   Navigate to `http://your-server-ip:3000`
+
+#### Option 2: Docker Deployment
+
+1. **Create a Dockerfile**
+   ```dockerfile
+   FROM node:18-alpine
+   
+   WORKDIR /app
+   
+   COPY package*.json ./
+   RUN npm ci --only=production
+   
+   COPY . .
+   RUN npm run build
+   
+   EXPOSE 3000
+   
+   CMD ["npm", "start"]
+   ```
+
+2. **Build and run the Docker container**
+   ```bash
+   docker build -t birb-code-chat .
+   docker run -p 3000:3000 --env-file .env birb-code-chat
+   ```
+
+#### Option 3: Platform-as-a-Service (Heroku, Railway, etc.)
+
+1. **Prepare for deployment**
+   ```bash
+   npm run build
+   ```
+
+2. **Set environment variables in your platform dashboard**
+   - `NODE_ENV=production`
+   - `GROQ_API_KEY=your_api_key`
+   - `GITHUB_CLIENT_ID=your_client_id`
+   - `GITHUB_CLIENT_SECRET=your_client_secret`
+
+3. **Deploy using your platform's CLI or dashboard**
+
+#### Production Considerations
+
+- **HTTPS**: Always use HTTPS in production for security
+- **Environment Variables**: Never commit API keys to version control
+- **Rate Limiting**: Consider implementing rate limiting for API endpoints
+- **Monitoring**: Set up logging and monitoring for production deployments
+- **Backup**: Implement regular backups of any persistent data
+- **Scaling**: Consider load balancing for high-traffic deployments
+
 ## 📖 Usage Guide
 
 ### Getting Started
@@ -95,6 +179,16 @@
    - **Local Upload**: Drag and drop a ZIP file of your codebase
    - **GitHub Connect**: Use OAuth to browse and select repositories
    - **Direct URL**: Enter a GitHub repository URL directly
+
+### Code Analysis Features
+
+- **Real-time Progress**: Watch live progress as your code is analyzed
+- **Summary Cards**: Overview of files, languages, complexity, and issues
+- **File Structure**: Hierarchical view of your codebase organization
+- **Individual File Analysis**: Click any file to get detailed LLM analysis
+- **Function Interconnectivity**: See how functions call each other across your codebase
+- **Issues & Fixes**: Expandable accordion with problems and recommended solutions
+- **Project Summary**: AI-generated breakdown of functionality and architecture
 
 ### Chat with Birb
 
@@ -113,14 +207,6 @@ Once your code is analyzed, you can interact with Birb in two modes:
 - Perfect for immediate code improvements
 - Example: "How can I fix this error handling?"
 
-### Project Analysis Features
-
-- **Summary Cards**: Overview of files, languages, complexity, and issues
-- **File Structure**: Hierarchical view of your codebase organization
-- **Issues & Fixes**: Expandable accordion with problems and recommended solutions
-- **Project Summary**: AI-generated breakdown of functionality and architecture
-- **Quick Suggestions**: Click to auto-fill chat with common questions
-
 ### Managing Projects
 
 - **Save Projects**: Encrypt and save project data locally with password protection
@@ -135,7 +221,8 @@ Once your code is analyzed, you can interact with Birb in two modes:
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
 | `GROQ_API_KEY` | Your Groq API key | Yes | - |
-| `PORT` | Backend server port | No | 3001 |
+| `PORT` | Backend server port | No | 3001 (dev) / 3000 (prod) |
+| `NODE_ENV` | Environment mode | No | development |
 | `GITHUB_CLIENT_ID` | GitHub OAuth client ID | No | - |
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret | No | - |
 
@@ -145,7 +232,7 @@ For GitHub repository browsing:
 
 1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
 2. Create a new OAuth App
-3. Set Authorization callback URL to `http://localhost:3001/api/auth/github/callback`
+3. Set Authorization callback URL to `http://localhost:3001/api/auth/github/callback` (dev) or `https://your-domain.com/api/auth/github/callback` (prod)
 4. Add Client ID and Secret to your `.env` file
 
 ### Supported File Types
@@ -153,9 +240,9 @@ For GitHub repository browsing:
 The application analyzes these file types:
 - **JavaScript/TypeScript**: `.js`, `.jsx`, `.ts`, `.tsx`
 - **Python**: `.py`
+- **Go**: `.go`
 - **Java**: `.java`
 - **C/C++**: `.c`, `.cpp`
-- **Go**: `.go`
 - **Rust**: `.rs`
 - **PHP**: `.php`
 - **Ruby**: `.rb`
@@ -195,11 +282,15 @@ birb_code_chat/
 │   │   ├── ChatSection.jsx    # AI chat interface
 │   │   ├── ProjectSelector.jsx # Saved project management
 │   │   ├── GitHubBrowser.jsx  # GitHub repository browser
-│   │   └── LoadingModal.jsx   # Loading and progress indicators
+│   │   ├── FileAnalysisModal.jsx # Individual file analysis modal
+│   │   ├── LoadingModal.jsx   # Loading and progress indicators
+│   │   ├── ProjectSummary.jsx # AI-generated project summary
+│   │   └── Notification.jsx   # Error and success notifications
 │   └── utils/
 │       └── crypto.js          # Client-side encryption utilities
 ├── sessions/                   # Temporary session storage
 ├── uploads/                    # Temporary file uploads
+├── dist/                       # Production build output
 └── README.md                  # This file
 ```
 
@@ -236,6 +327,12 @@ birb_code_chat/
    - Check that Client ID and Secret are correctly set in `.env`
    - Ensure the repository is accessible with your account
 
+5. **Production deployment issues**
+   - Ensure `NODE_ENV=production` is set
+   - Verify all environment variables are configured
+   - Check that the build process completed successfully
+   - Ensure proper firewall and port configuration
+
 ### Development Commands
 
 ```bash
@@ -253,6 +350,9 @@ npm run build
 
 # Preview production build
 npm run preview
+
+# Start production server
+npm start
 ```
 
 ## 🤝 Contributing
@@ -265,7 +365,17 @@ npm run preview
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+
+**You are free to:**
+- Share — copy and redistribute the material in any medium or format
+- Adapt — remix, transform, and build upon the material
+
+**Under the following terms:**
+- Attribution — You must give appropriate credit, provide a link to the license, and indicate if changes were made
+- NonCommercial — You may not use the material for commercial purposes
+
+For full license details, see the [LICENSE.md](LICENSE.md) file.
 
 ## 🆘 Support
 
@@ -286,6 +396,8 @@ If you encounter any issues or have questions:
 - [ ] Integration with CI/CD pipelines
 - [ ] Custom theme options
 - [ ] Export analysis reports
+- [ ] Advanced function dependency visualization
+- [ ] Code quality scoring system
 
 ---
 
