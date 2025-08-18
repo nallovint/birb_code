@@ -18,7 +18,7 @@ Under the following terms:
 ## Attribution:
 
 When using this code, please include:
-- Original author: [Your Name]
+- Original author: NalloVint
 - Project: Birb Code Chat
 - License: CC BY-NC 4.0
 - Link: https://github.com/nallovint/birb_code
