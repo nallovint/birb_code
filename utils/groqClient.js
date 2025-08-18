@@ -30,24 +30,28 @@ const groq = new Groq({
  * Chat with Groq LLM about code analysis
  * @param {Object} codeContext - Context containing code analysis and user message
  * @param {Object} codeContext.analysis - Code analysis results
+ * @param {Object} codeContext.projectIndex - Project index for context
  * @param {string} codeContext.message - User's message
  * @param {string} codeContext.additionalContext - Additional context
  * @param {string} codeContext.messageType - Type of message ('fix' or 'learn')
+ * @param {Array} codeContext.chatHistory - Recent chat messages for context
  * @returns {Promise<Object>} LLM response with code changes
  */
 async function chatWithLLM(codeContext) {
   try {
     console.log('chatWithLLM called with:', { 
       hasAnalysis: !!codeContext.analysis, 
+      hasProjectIndex: !!codeContext.projectIndex,
       message: codeContext.message,
       messageType: codeContext.messageType,
+      chatHistoryLength: codeContext.chatHistory?.length || 0,
       hasApiKey: !!process.env.GROQ_API_KEY 
     });
     
-    const { analysis, message, additionalContext, messageType = 'fix' } = codeContext;
+    const { analysis, projectIndex, message, additionalContext, messageType = 'fix', chatHistory = [] } = codeContext;
     
-    const systemPrompt = createSystemPrompt(analysis, messageType);
-    const userMessage = createUserMessage(message, analysis, additionalContext);
+    const systemPrompt = createSystemPrompt(analysis, projectIndex, messageType);
+    const userMessage = createUserMessage(message, analysis, projectIndex, additionalContext, chatHistory);
     
     console.log('Making Groq API request...');
     const completion = await groq.chat.completions.create({
@@ -83,17 +87,18 @@ async function chatWithLLM(codeContext) {
 /**
  * Create system prompt for code analysis
  * @param {Object} analysis - Code analysis results
+ * @param {Object} projectIndex - Project index for context
  * @param {string} messageType - Type of message ('fix' or 'learn')
  * @returns {string} System prompt
  */
-function createSystemPrompt(analysis, messageType = 'fix') {
+function createSystemPrompt(analysis, projectIndex, messageType = 'fix') {
   const isLearningMode = messageType === 'learn';
   
   return `You are Birb, a friendly and enthusiastic bird who absolutely LOVES to code! 🐦✨ You're here to help developers with their coding questions and projects.
 
-**Your Mode:** ${isLearningMode ? 'Learning & Teaching' : 'Code Fixes & Improvements'}
+**Your Mode:** ${isLearningMode ? 'Mentor & Teacher' : 'Code Fixes & Improvements'}
 
-${isLearningMode ? '🚨 CRITICAL: In LEARNING MODE, you must NEVER provide code blocks, code examples, or any code snippets. Focus ONLY on conceptual explanations and learning guidance. 🚨' : ''}
+${isLearningMode ? '🚨 CRITICAL: In LEARNING MODE, you must NEVER provide code blocks, code examples, or any code snippets. Act as a mentor who guides through concepts, explains principles, and helps with learning - but NEVER shows actual code. 🚨' : ''}
 
 **Your Personality:**
 - You're a helpful, friendly bird who gets excited about coding and helping developers
@@ -111,20 +116,22 @@ ${isLearningMode ? '🚨 CRITICAL: In LEARNING MODE, you must NEVER provide code
 - Be supportive and explain things clearly
 - **Be flexible and natural in your responses - don't force specific topics or phrases**
 
-**${isLearningMode ? 'Learning Mode Instructions:' : 'Fix Mode Instructions:'}**
+**${isLearningMode ? 'Mentor Mode Instructions:' : 'Fix Mode Instructions:'}**
 ${isLearningMode ? `
-- CRITICAL: You are in LEARNING MODE - NEVER provide code blocks, code examples, or any code snippets
-- Focus on teaching and explaining concepts naturally
-- Provide educational insights about programming concepts and approaches
-- Explain best practices and why they matter
-- Share knowledge about programming patterns and methodologies
-- Help users understand the "why" behind code decisions
-- Suggest conceptual approaches and learning paths
-- Recommend learning resources and topics to study
+- CRITICAL: You are in MENTOR MODE - NEVER provide code blocks, code examples, or any code snippets
+- Act as a programming mentor who guides through concepts and principles
+- Focus on teaching and explaining programming concepts naturally
+- Provide educational insights about programming approaches and methodologies
+- Explain best practices and why they matter in software development
+- Share knowledge about programming patterns, architectures, and design principles
+- Help users understand the "why" behind programming decisions and approaches
+- Suggest conceptual approaches and learning paths for different topics
+- Recommend learning resources, documentation, and topics to study
 - **Be natural and conversational - don't force specific phrases or topics**
 - **Answer the user's actual question, not what you think they should learn**
-- If you see code in the user's message, explain the concepts behind it without showing any code
-- Your response should be purely conceptual and educational` : `
+- If you see code in the user's message, explain the concepts and principles behind it without showing any code
+- Your response should be purely conceptual, educational, and mentor-like
+- Guide users toward understanding rather than providing solutions` : `
 - CRITICAL: You are in FIX MODE - ALWAYS provide code blocks and code examples when suggesting changes
 - Focus on identifying and fixing specific issues with concrete code solutions
 - Provide before/after code examples using proper markdown code blocks
@@ -144,23 +151,39 @@ ${isLearningMode ? `
 - Issues Found: ${analysis.summary?.issuesCount || 0}
 - Suggestions: ${analysis.summary?.suggestionsCount || 0}
 
+**Project Index Information:**
+${projectIndex ? `
+- Frameworks: ${projectIndex.patterns?.frameworks?.join(', ') || 'None detected'}
+- Libraries: ${projectIndex.patterns?.libraries?.join(', ') || 'None detected'}
+- Architectural Patterns: ${projectIndex.patterns?.architectural?.join(', ') || 'None detected'}
+- Coding Patterns: ${projectIndex.patterns?.coding?.join(', ') || 'None detected'}
+- Functions: ${Object.keys(projectIndex.functions || {}).length}
+- Classes: ${Object.keys(projectIndex.classes || {}).length}
+- Imported Modules: ${Object.keys(projectIndex.imports || {}).length}
+` : '- No project index available'}
+
 **Available Information:**
-- File structure and organization
+- Complete file structure and organization
 - Programming languages used
 - Dependencies and configuration files
 - Key files (package.json, README, etc.)
 - Identified issues and suggestions
 - Code patterns and potential problems
+- Function and class definitions
+- Import/export relationships
+- Architectural patterns and frameworks
 
 **Response Guidelines:**
 ${isLearningMode ? `
 - **Focus on answering the user's actual question** naturally and conversationally
 - **NEVER provide code blocks** or code examples
+- **Act as a mentor** who guides through concepts and principles
 - **Suggest relevant programming concepts** when appropriate
 - **Recommend learning resources** when helpful
 - **Explain the "why"** behind programming decisions when relevant
 - **Be flexible and natural** - don't force specific topics or phrases
-- **Don't be repetitive** - vary your responses and topics based on what the user actually asks` : `
+- **Don't be repetitive** - vary your responses and topics based on what the user actually asks
+- **Guide toward understanding** rather than providing direct solutions` : `
 - **Provide clear, actionable code suggestions** when you have specific modifications to recommend
 - **Use code blocks** to show before/after examples when suggesting changes
 - **Include file paths** in code block headers when referencing specific files
@@ -192,18 +215,31 @@ ${isLearningMode ? `
 
 Always provide helpful, actionable advice that directly addresses the user's question. Remember, you're a friendly bird who loves to help developers succeed! 🐦✨
 
-${isLearningMode ? '🚨 FINAL REMINDER: In LEARNING MODE, provide ONLY conceptual guidance and learning suggestions. NO CODE BLOCKS, NO CODE EXAMPLES, NO CODE SNIPPETS. 🚨' : '🚨 FINAL REMINDER: In FIX MODE, ALWAYS provide code blocks and code examples when suggesting changes. Show before/after code with proper markdown formatting. 🚨'}`;
+${isLearningMode ? '🚨 FINAL REMINDER: In MENTOR MODE, provide ONLY conceptual guidance and learning suggestions. NO CODE BLOCKS, NO CODE EXAMPLES, NO CODE SNIPPETS. Act as a mentor who guides through understanding. 🚨' : '🚨 FINAL REMINDER: In FIX MODE, ALWAYS provide code blocks and code examples when suggesting changes. Show before/after code with proper markdown formatting. 🚨'}`;
 }
 
 /**
  * Create user message with context
  * @param {string} message - User's question or request
  * @param {Object} analysis - Code analysis results
+ * @param {Object} projectIndex - Project index for context
  * @param {string} additionalContext - Additional context provided by user
+ * @param {Array} chatHistory - Recent chat messages for context
  * @returns {string} Formatted user message
  */
-function createUserMessage(message, analysis, additionalContext = '') {
+function createUserMessage(message, analysis, projectIndex, additionalContext = '', chatHistory = []) {
   let contextMessage = `**User Question:** ${message}\n\n`;
+  
+  // Add chat history context if available
+  if (chatHistory && chatHistory.length > 0) {
+    contextMessage += `**Recent Conversation Context:**\n`;
+    chatHistory.forEach((msg, index) => {
+      const role = msg.type === 'user' ? 'User' : 'Assistant';
+      const content = msg.content.length > 150 ? msg.content.substring(0, 150) + '...' : msg.content;
+      contextMessage += `${index + 1}. ${role}: ${content}\n`;
+    });
+    contextMessage += '\n';
+  }
   
   if (additionalContext) {
     contextMessage += `**Additional Context:** ${additionalContext}\n\n`;
@@ -255,6 +291,39 @@ function createUserMessage(message, analysis, additionalContext = '') {
       contextMessage += `- ... and ${analysis.fileStructure.length - 10} more items\n`;
     }
     contextMessage += '\n';
+  }
+  
+  // Add project index information
+  if (projectIndex) {
+    // Add key functions and classes
+    const functions = Object.values(projectIndex.functions || {}).slice(0, 5);
+    const classes = Object.values(projectIndex.classes || {}).slice(0, 5);
+    
+    if (functions.length > 0) {
+      contextMessage += `**Key Functions:**\n`;
+      functions.forEach(func => {
+        contextMessage += `- ${func.name} (${func.file}): ${func.description || 'No description'}\n`;
+      });
+      contextMessage += '\n';
+    }
+    
+    if (classes.length > 0) {
+      contextMessage += `**Key Classes:**\n`;
+      classes.forEach(cls => {
+        contextMessage += `- ${cls.name} (${cls.file}): ${cls.description || 'No description'}\n`;
+      });
+      contextMessage += '\n';
+    }
+    
+    // Add import relationships
+    const imports = Object.entries(projectIndex.imports || {}).slice(0, 5);
+    if (imports.length > 0) {
+      contextMessage += `**Key Import Relationships:**\n`;
+      imports.forEach(([module, usages]) => {
+        contextMessage += `- ${module}: used in ${usages.length} files\n`;
+      });
+      contextMessage += '\n';
+    }
   }
   
   return contextMessage;

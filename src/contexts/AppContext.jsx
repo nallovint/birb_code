@@ -5,6 +5,7 @@ import { storage } from '../utils/crypto';
 const initialState = {
   currentSession: null,
   analysis: null,
+  projectIndex: null,
   projects: {},
   chatMessages: [],
   isLoading: false,
@@ -21,6 +22,7 @@ const ACTIONS = {
   SET_ERROR: 'SET_ERROR',
   SET_SESSION: 'SET_SESSION',
   SET_ANALYSIS: 'SET_ANALYSIS',
+  SET_PROJECT_INDEX: 'SET_PROJECT_INDEX',
   SET_PROJECTS: 'SET_PROJECTS',
   ADD_CHAT_MESSAGE: 'ADD_CHAT_MESSAGE',
   CLEAR_CHAT: 'CLEAR_CHAT',
@@ -45,6 +47,9 @@ function appReducer(state, action) {
     
     case ACTIONS.SET_ANALYSIS:
       return { ...state, analysis: action.payload };
+    
+    case ACTIONS.SET_PROJECT_INDEX:
+      return { ...state, projectIndex: action.payload };
     
     case ACTIONS.SET_PROJECTS:
       return { ...state, projects: action.payload };
@@ -72,6 +77,7 @@ function appReducer(state, action) {
         ...state, 
         currentSession: null, 
         analysis: null, 
+        projectIndex: null,
         chatMessages: [],
         analysisProgress: null,
       };
@@ -107,6 +113,7 @@ export function AppProvider({ children }) {
 
   // Actions
   const actions = {
+    dispatch,
     setLoading: (loading) => dispatch({ type: ACTIONS.SET_LOADING, payload: loading }),
     
     setError: (error) => dispatch({ type: ACTIONS.SET_ERROR, payload: error }),
@@ -128,6 +135,8 @@ export function AppProvider({ children }) {
     },
     
     setAnalysis: (analysis) => dispatch({ type: ACTIONS.SET_ANALYSIS, payload: analysis }),
+    
+    setProjectIndex: (projectIndex) => dispatch({ type: ACTIONS.SET_PROJECT_INDEX, payload: projectIndex }),
     
     addChatMessage: (message) => dispatch({ type: ACTIONS.ADD_CHAT_MESSAGE, payload: message }),
     
@@ -186,6 +195,9 @@ export function AppProvider({ children }) {
           
           dispatch({ type: ACTIONS.SET_SESSION, payload: projectData.sessionId });
           dispatch({ type: ACTIONS.SET_ANALYSIS, payload: projectData.analysis });
+          if (projectData.projectIndex) {
+            dispatch({ type: ACTIONS.SET_PROJECT_INDEX, payload: projectData.projectIndex });
+          }
           return projectData;
         }
         return null;

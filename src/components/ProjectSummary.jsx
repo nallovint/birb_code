@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { useApp } from '../contexts/AppContext';
 
 export default function ProjectSummary() {
-  const { analysis, currentSession, theme } = useApp();
+  const { analysis, currentSession, theme, dispatch } = useApp();
   const [summary, setSummary] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -73,15 +73,20 @@ export default function ProjectSummary() {
         throw new Error('Failed to fetch project summary');
       }
 
-             const data = await response.json();
-       
-       // Cache the summary with analysis hash for invalidation
-       const summaryWithHash = {
-         ...data,
-         analysisHash: JSON.stringify(analysis.summary),
-         cachedAt: new Date().toISOString()
-       };
-       localStorage.setItem(`project_summary_${currentSession.sessionId}`, JSON.stringify(summaryWithHash));
+                   const data = await response.json();
+      
+      // Cache the summary with analysis hash for invalidation
+      const summaryWithHash = {
+        ...data,
+        analysisHash: JSON.stringify(analysis.summary),
+        cachedAt: new Date().toISOString()
+      };
+      localStorage.setItem(`project_summary_${currentSession.sessionId}`, JSON.stringify(summaryWithHash));
+      
+      // Store project index in context if available
+      if (data.projectIndex) {
+        dispatch({ type: 'SET_PROJECT_INDEX', payload: data.projectIndex });
+      }
       
       setSummary(data);
     } catch (error) {
