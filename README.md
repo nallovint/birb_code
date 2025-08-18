@@ -164,6 +164,10 @@ The application analyzes these file types:
 - **Configuration**: `.json`, `.yaml`, `.yml`, `.toml`
 - **Documentation**: `.md`, `.txt`
 - **Shell scripts**: `.sh`, `.bash`, `.zsh`
+- **Shader files**: 
+  - **OpenGL (GLSL)**: `.glsl`, `.vert`, `.frag`, `.tesc`, `.tese`, `.geom`, `.comp`
+  - **DirectX (HLSL)**: `.hlsl`, `.fx`
+  - **Other**: `.shader`, `.wgsl` (WebGPU) 
 
 ## 🏗️ Project Structure
 
