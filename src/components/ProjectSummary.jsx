@@ -128,9 +128,7 @@ export default function ProjectSummary() {
         techBadge: 'bg-darkBlue-500 text-darkBlue-200',
         footer: 'bg-darkBg-600 border-darkBlue-600',
         footerText: 'text-darkBlue-300',
-        footerButton: 'text-darkBlue-400 hover:text-darkBlue-300',
-        gradient: 'from-darkBg-700 via-darkBg-700/80 to-transparent',
-        gradientText: 'text-darkBlue-400 bg-darkBg-700/90'
+        footerButton: 'text-darkBlue-400 hover:text-darkBlue-300'
       };
     } else {
       return {
@@ -157,9 +155,7 @@ export default function ProjectSummary() {
         techBadge: 'bg-moss-100 text-moss-800',
         footer: 'bg-forest-50 border-forest-200',
         footerText: 'text-bark-500',
-        footerButton: 'text-forest-600 hover:text-forest-500',
-        gradient: 'from-white via-white/80 to-transparent',
-        gradientText: 'text-forest-500 bg-white/90'
+        footerButton: 'text-forest-600 hover:text-forest-500'
       };
     }
   };
@@ -367,15 +363,7 @@ export default function ProjectSummary() {
             </div>
           )}
 
-                     {/* Expand/Collapse Gradient Overlay */}
-           {summary && !isExpanded && (
-             <>
-               <div className={`absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t ${classes.gradient} pointer-events-none z-10`}></div>
-               <div className={`absolute bottom-2 right-2 text-xs ${classes.gradientText} px-2 py-1 rounded pointer-events-none z-20`}>
-                 Click to expand
-               </div>
-             </>
-           )}
+
         </div>
 
         {/* Footer with cache info */}

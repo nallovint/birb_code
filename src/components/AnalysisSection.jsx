@@ -96,10 +96,14 @@ export default function AnalysisSection() {
 
   const classes = getThemeClasses();
 
+  // Calculate counts for tabs
+  const totalIssues = (analysis.issues?.length || 0) + (analysis.suggestions?.length || 0);
+  const totalFiles = analysis.summary?.totalFiles || 0;
+
   const tabs = [
     { id: 'summary', label: 'Summary', icon: '📊' },
-    { id: 'structure', label: 'File Structure', icon: '📁' },
-    { id: 'issues', label: 'Issues', icon: '🐛' }
+    { id: 'structure', label: `File Structure (${totalFiles})`, icon: '📁' },
+    { id: 'issues', label: `Issues (${totalIssues})`, icon: '🐛' }
   ];
 
   const renderSummary = () => (
