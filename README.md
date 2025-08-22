@@ -18,6 +18,7 @@
 - **Function Indexing**: Automatic extraction and mapping of functions across JavaScript, TypeScript, Go, and Python files
 - **Multi-language Support**: Analyzes JavaScript, TypeScript, Python, Java, C++, Go, and many more
 - **Syntax Highlighting**: Prism.js integration for beautiful code blocks in multiple languages
+- **Interactive Dependency Graph**: Visual node-based representation of file and function relationships with zoom, pan, and filtering capabilities
 
 ### 📁 **Multiple Input Sources**
 - **Local ZIP Upload**: Drag and drop your codebase for instant analysis
@@ -41,6 +42,18 @@
 - **Live Analysis Progress**: Real-time updates during code analysis with detailed stage information
 - **File Processing Status**: See exactly which files are being analyzed
 - **Progress Indicators**: Visual feedback for each analysis stage
+
+### 🔗 **Interactive Dependency Graph**
+- **Visual Code Relationships**: Interactive node-based diagram showing how files and functions connect
+- **Color-coded Nodes**: Different colors for different file types (JavaScript, Python, CSS, etc.) and directories
+- **Multiple Connection Types**: 
+  - File import dependencies (red lines)
+  - Function call relationships (orange lines)
+  - File containment relationships (gray lines)
+- **Interactive Controls**: Zoom in/out, pan, and reset view functionality
+- **Smart Filtering**: Toggle visibility of functions, imports, calls, and containment relationships
+- **Detailed Tooltips**: Hover over nodes to see file size, function details, and line numbers
+- **Function-level Analysis**: See individual functions within files and their call relationships
 
 ## 🛠️ Tech Stack
 

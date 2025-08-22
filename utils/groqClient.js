@@ -433,9 +433,15 @@ function findOriginalCode(filePath, analysis) {
 async function generateProjectSummary(analysis) {
   console.log('🔍 generateProjectSummary called');
   try {
-    // Extract functions and build interconnectivity map
-    console.log('🔍 Extracting functions from code files...');
-    const functionIndex = extractFunctionsFromCode(analysis);
+    // Use existing functionIndex if available, otherwise extract functions
+    let functionIndex;
+    if (analysis.functionIndex && analysis.functionIndex.functions) {
+      console.log('🔍 Using existing functionIndex from analysis');
+      functionIndex = analysis.functionIndex;
+    } else {
+      console.log('🔍 Extracting functions from code files...');
+      functionIndex = extractFunctionsFromCode(analysis);
+    }
     console.log(`🔍 Found ${functionIndex.summary.totalFunctions} functions across ${Object.keys(functionIndex.summary.languages).length} languages`);
     
     // Create function summary for LLM
@@ -863,10 +869,31 @@ function extractFunctionsFromCode(analysis) {
           /(\w+)\s*:\s*async\s*\([^)]*\)\s*=>/g        // name: async () =>
         ];
         
+        // JavaScript keywords to exclude
+        const jsKeywords = new Set([
+          'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default',
+          'try', 'catch', 'finally', 'throw', 'return', 'break', 'continue',
+          'var', 'let', 'const', 'function', 'class', 'import', 'export',
+          'from', 'as', 'default', 'async', 'await', 'yield', 'of', 'in',
+          'instanceof', 'typeof', 'new', 'delete', 'void', 'with', 'debugger',
+          'enum', 'extends', 'implements', 'interface', 'package', 'private',
+          'protected', 'public', 'static', 'super', 'this', 'true', 'false',
+          'null', 'undefined', 'NaN', 'Infinity', 'console', 'setTimeout',
+          'setInterval', 'clearTimeout', 'clearInterval', 'setLoading',
+          'clearA', 'reducer', 'useState', 'useEffect', 'useCallback',
+          'useMemo', 'useRef', 'useContext', 'useReducer', 'useLayoutEffect'
+        ]);
+        
         jsPatterns.forEach(pattern => {
           let match;
           while ((match = pattern.exec(content)) !== null) {
             const functionName = match[1];
+            
+            // Skip if it's a JavaScript keyword
+            if (jsKeywords.has(functionName)) {
+              continue;
+            }
+            
             const lineNumber = content.substring(0, match.index).split('\n').length;
             
             // Get function context (next few lines)
@@ -894,10 +921,30 @@ function extractFunctionsFromCode(analysis) {
           /func\s*\([^)]*\)\s+(\w+)\s*\(/g              // func (receiver) name()
         ];
         
+        // Go keywords to exclude
+        const goKeywords = new Set([
+          'if', 'else', 'for', 'range', 'switch', 'case', 'default',
+          'select', 'go', 'defer', 'return', 'break', 'continue',
+          'var', 'const', 'type', 'struct', 'interface', 'func',
+          'import', 'package', 'chan', 'map', 'make', 'new',
+          'len', 'cap', 'append', 'copy', 'delete', 'close',
+          'panic', 'recover', 'true', 'false', 'nil', 'iota',
+          'int', 'int8', 'int16', 'int32', 'int64', 'uint',
+          'uint8', 'uint16', 'uint32', 'uint64', 'uintptr',
+          'float32', 'float64', 'complex64', 'complex128',
+          'byte', 'rune', 'string', 'bool', 'error'
+        ]);
+        
         goPatterns.forEach(pattern => {
           let match;
           while ((match = pattern.exec(content)) !== null) {
             const functionName = match[1];
+            
+            // Skip if it's a Go keyword
+            if (goKeywords.has(functionName)) {
+              continue;
+            }
+            
             const lineNumber = content.substring(0, match.index).split('\n').length;
             
             const startLine = lineNumber;
@@ -924,10 +971,28 @@ function extractFunctionsFromCode(analysis) {
           /async\s+def\s+(\w+)\s*\(/g                   // async def name()
         ];
         
+        // Python keywords to exclude
+        const pythonKeywords = new Set([
+          'if', 'else', 'elif', 'for', 'while', 'try', 'except',
+          'finally', 'with', 'as', 'def', 'class', 'import',
+          'from', 'return', 'break', 'continue', 'pass', 'raise',
+          'assert', 'del', 'global', 'nonlocal', 'lambda', 'yield',
+          'True', 'False', 'None', 'and', 'or', 'not', 'in', 'is',
+          'print', 'len', 'range', 'list', 'dict', 'set', 'tuple',
+          'str', 'int', 'float', 'bool', 'type', 'object', 'self',
+          'super', 'staticmethod', 'classmethod', 'property', 'abstractmethod'
+        ]);
+        
         pythonPatterns.forEach(pattern => {
           let match;
           while ((match = pattern.exec(content)) !== null) {
             const functionName = match[1];
+            
+            // Skip if it's a Python keyword
+            if (pythonKeywords.has(functionName)) {
+              continue;
+            }
+            
             const lineNumber = content.substring(0, match.index).split('\n').length;
             
             const startLine = lineNumber;
@@ -1232,5 +1297,6 @@ module.exports = {
   getQuickReview,
   getSpecificSuggestions,
   generateProjectSummary,
-  analyzeFileWithLLM
+  analyzeFileWithLLM,
+  extractFunctionsFromCode
 };

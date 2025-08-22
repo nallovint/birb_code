@@ -1,6 +1,9 @@
 const fs = require('fs-extra');
 const path = require('path');
 
+// Import function extraction from groqClient
+const { extractFunctionsFromCode } = require('./groqClient');
+
 const CODE_EXTENSIONS = [
   '.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.cpp', '.c', '.cs', 
   '.php', '.rb', '.go', '.rs', '.swift', '.kt', '.scala', '.clj',
@@ -53,7 +56,22 @@ async function analyzeCodeStructure(rootPath, progressCallback = null) {
     // Stage 2: Analyze files
     await analyzeFiles(rootPath, analysis, progressCallback);
     
-    // Stage 3: Generate summary
+    // Stage 3: Extract functions and build interconnectivity
+    if (progressCallback) {
+      progressCallback('function_extraction', 0, 1, 'Extracting functions and building dependency map...');
+    }
+    try {
+      analysis.functionIndex = extractFunctionsFromCode(analysis);
+      console.log(`🔗 Extracted ${analysis.functionIndex.summary.totalFunctions} functions with interconnectivity`);
+    } catch (error) {
+      console.error('❌ Error extracting functions:', error);
+      analysis.functionIndex = { functions: [], interconnectivity: {}, summary: { totalFunctions: 0, languages: {}, mostComplexFiles: [] } };
+    }
+    if (progressCallback) {
+      progressCallback('function_extraction', 1, 1, 'Function extraction complete');
+    }
+    
+    // Stage 4: Generate summary
     if (progressCallback) {
       progressCallback('summary', 0, 1, 'Generating analysis summary...');
     }

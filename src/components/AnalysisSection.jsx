@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import FileAnalysisModal from './FileAnalysisModal';
+import DependencyGraph from './DependencyGraph';
 import Prism from 'prismjs';
 import 'prismjs/themes/prism-tomorrow.css';
 import 'prismjs/components/prism-javascript';
@@ -103,6 +104,7 @@ export default function AnalysisSection() {
   const tabs = [
     { id: 'summary', label: 'Summary', icon: '📊' },
     { id: 'structure', label: `File Structure (${totalFiles})`, icon: '📁' },
+    { id: 'dependencies', label: 'Dependencies', icon: '🔗' },
     { id: 'issues', label: `Issues (${totalIssues})`, icon: '🐛' }
   ];
 
@@ -680,6 +682,8 @@ export default function AnalysisSection() {
         return renderSummary();
       case 'structure':
         return renderFileStructure();
+      case 'dependencies':
+        return <DependencyGraph analysis={analysis} theme={theme} />;
       case 'issues':
         return renderIssues();
       default:
